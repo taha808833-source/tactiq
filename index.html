@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#07090D">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>تاکتیک پرو | TACTIQ PRO</title>
+
+    <!-- فونت فارسی وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                    },
+                    colors: {
+                        oled: '#07090D',
+                        surface: '#11161F',
+                        surfaceHi: '#192130',
+                        emeraldApp: '#10B981',
+                        goldApp: '#F59E0B',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        input, textarea, select {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #07090D;
+            color: #F8FAFC;
+            font-family: 'Vazirmatn', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* بوم تمام‌صفحه بدون اسکرول لمسی */
+        #pitchCanvas {
+            touch-action: none;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* اسکرول مستقل و روان داخل پنل‌های کشویی و مودال‌ها */
+        .sheet-scroll-body {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+        }
+
+        /* لایه جداکننده پشت Bottom Sheet برای جلوگیری از لمس تصادفی زمین */
+        #sheetBackdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.24s ease;
+            touch-action: none;
+        }
+        #sheetBackdrop.is-open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* افکت شیشه‌ای نیتیو */
+        .app-glass {
+            background: rgba(13, 17, 24, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .sheet-glass {
+            background: rgba(14, 18, 25, 0.94);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+        }
+
+        /* انیمیشن فنری پنل کشویی پایین (موبایل) و سایدبار شناور (دسکتاپ) */
+        #bottomSheet {
+            transform: translateY(110%);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+        }
+        #bottomSheet.is-open {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @media (min-width: 960px) {
+            #bottomSheet {
+                left: auto;
+                right: 14px;
+                top: 64px;
+                bottom: 76px;
+                width: 344px;
+                max-height: none !important;
+                border-radius: 24px !important;
+                border: 1px solid rgba(255, 255, 255, 0.09);
+                transform: translateX(120%);
+            }
+            #bottomSheet.is-open {
+                transform: translateX(0);
+            }
+        }
+
+        /* مودال‌های نیتیو */
+        .modal-mask {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+        .modal-mask.is-open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-sheet {
+            transform: translateY(28px) scale(0.97);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .modal-mask.is-open .modal-sheet {
+            transform: translateY(0) scale(1);
+        }
+
+        /* نوتیفیکیشن شناور */
+        #toastPill {
+            transform: translate(-50%, -150%);
+            opacity: 0;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+        }
+        #toastPill.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+
+        /* فیدبک لمسی دکمه‌ها */
+        .tap-fx {
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+        .tap-fx:active {
+            transform: scale(0.94);
+        }
+
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            padding: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+        }
+
+        input[type="range"] {
+            accent-color: #10B981;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-oled text-slate-100">
+
+    <!-- ==================== ۱. بوم تمام‌صفحه زمین چمن (مرکز اصلی اپ با حاشیه امن کامل) ==================== -->
+    <main id="canvasStage" class="fixed inset-0 z-0 bg-oled"
+          style="padding-top: calc(68px + var(--safe-top)); padding-bottom: calc(82px + var(--safe-bottom));">
+        <canvas id="pitchCanvas"></canvas>
+    </main>
+
+    <!-- ==================== ۲. نوار شناور بالای اپ (Native HUD - 52px) ==================== -->
+    <header class="fixed top-0 inset-x-0 z-30 app-glass border-b border-white/[0.08] px-2.5 sm:px-4 flex items-center justify-between gap-2"
+            style="height: calc(52px + var(--safe-top)); padding-top: var(--safe-top);">
+
+        <!-- سمت راست: نشان تیم + سیستم + امتیاز فشرده -->
+        <button type="button" onclick="toggleSheet('team')"
+            class="tap-fx flex items-center gap-2 min-w-0 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] px-2.5 py-1.5 cursor-pointer">
+            <span id="hudTeamDot" class="w-3.5 h-3.5 rounded-full border border-white/40 shrink-0 shadow-sm" style="background:#DC2626"></span>
+            <span id="hudTeamName" class="text-xs sm:text-sm font-black text-white truncate max-w-[92px] sm:max-w-[140px]">پرسپولیس</span>
+            <span id="hudFormation" class="text-[10px] sm:text-[11px] font-black text-emerald-400 bg-emerald-500/15 border border-emerald-500/25 px-1.5 py-0.5 rounded-lg shrink-0" dir="ltr">4-3-3</span>
+            <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold text-slate-300 border-r border-white/10 pr-2 mr-0.5">
+                <span class="text-amber-400">OVR</span>
+                <span id="hudOvr" class="font-black text-white">80</span>
+            </span>
+        </button>
+
+        <!-- سمت چپ: دکمه‌های squircle (Undo, Redo, View, Save, Export) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btnUndo" onclick="undo()" title="برگشت"
+                class="tap-fx w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-200 flex items-center justify-center text-sm disabled:opacity-30 cursor-pointer">
+                ↶
+            </button>
+            <button type="button" id="btnRedo" onclick="redo()" title="جلو"
+                class="tap-fx w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-200 flex items-center justify-center text-sm disabled:opacity-30 cursor-pointer">
+                ↷
+            </button>
+            <button type="button" id="btnViewToggle" onclick="cyclePitchView()" title="تغییر نمای زمین"
+                class="tap-fx w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-200 flex items-center justify-center text-xs font-black cursor-pointer">
+                ⊞
+            </button>
+            <button type="button" onclick="openExportModal('save')" title="ذخیره و بارگذاری"
+                class="tap-fx w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-amber-400 flex items-center justify-center text-sm cursor-pointer">
+                💾
+            </button>
+            <button type="button" onclick="openExportModal('export')"
+                class="tap-fx h-9 px-3 sm:px-3.5 rounded-xl bg-gradient-to-l from-emerald-500 to-emerald-400 text-oled text-xs font-black shadow-lg shadow-emerald-500/25 flex items-center gap-1 cursor-pointer">
+                <span>⬇</span>
+                <span class="hidden sm:inline">خروجی</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== ۳. نوار شناور ابزار رسم فعال (Contextual Drawing Pill) ==================== -->
+    <div id="drawFloatingPill"
+         class="hidden fixed left-1/2 -translate-x-1/2 z-30 app-glass border border-emerald-500/40 rounded-full px-2.5 py-1.5 shadow-2xl flex items-center gap-2 max-w-[94vw]"
+         style="top: calc(60px + var(--safe-top));">
+        <span id="drawPillLabel" class="text-[11px] font-black text-emerald-400 px-1.5 whitespace-nowrap">پاس</span>
+        <div class="flex items-center gap-1.5 border-r border-white/10 pr-2">
+            <button type="button" onclick="setDrawColor('#FACC15')" data-qcol="#FACC15" class="qcol-dot w-4 h-4 rounded-full bg-yellow-400 cursor-pointer"></button>
+            <button type="button" onclick="setDrawColor('#FFFFFF')" data-qcol="#FFFFFF" class="qcol-dot w-4 h-4 rounded-full bg-white cursor-pointer"></button>
+            <button type="button" onclick="setDrawColor('#22D3EE')" data-qcol="#22D3EE" class="qcol-dot w-4 h-4 rounded-full bg-cyan-400 cursor-pointer"></button>
+            <button type="button" onclick="setDrawColor('#EF4444')" data-qcol="#EF4444" class="qcol-dot w-4 h-4 rounded-full bg-red-500 cursor-pointer"></button>
+            <button type="button" onclick="setDrawColor('#10B981')" data-qcol="#10B981" class="qcol-dot w-4 h-4 rounded-full bg-emerald-500 cursor-pointer"></button>
+        </div>
+        <button type="button" onclick="undo()" class="tap-fx w-7 h-7 rounded-full bg-white/10 text-white text-xs flex items-center justify-center cursor-pointer" title="برگشت">↶</button>
+        <button type="button" onclick="setDrawTool('move')" class="tap-fx rounded-full bg-emerald-500 text-oled text-[11px] font-black px-3 py-1 cursor-pointer whitespace-nowrap">پایان رسم</button>
+    </div>
+
+    <!-- بنر شناور وضعیت تعویض یا ضبط ویدیو -->
+    <div id="statusPill"
+         class="hidden fixed left-1/2 -translate-x-1/2 z-30 app-glass border border-amber-500/45 rounded-full px-3.5 py-1.5 shadow-2xl flex items-center gap-2.5 max-w-[92vw]"
+         style="top: calc(60px + var(--safe-top));">
+        <span id="statusPillText" class="text-[11px] font-bold text-amber-200 truncate"></span>
+        <button type="button" onclick="cancelActiveMode()" class="tap-fx rounded-full bg-amber-500/25 text-white text-[10px] font-black px-2.5 py-0.5 cursor-pointer">لغو</button>
+    </div>
+
+    <div id="recBadge"
+         class="hidden fixed left-1/2 -translate-x-1/2 z-30 bg-rose-600/95 text-white text-[11px] font-black px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-2"
+         style="top: calc(60px + var(--safe-top));">
+        <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+        <span id="recBadgeText">در حال ضبط ویدیو...</span>
+    </div>
+
+    <!-- لایه جداکننده (Backdrop) برای بستن پنل بدون لمس تصادفی زمین -->
+    <div id="sheetBackdrop"
+         onpointerdown="dismissSheetBackdrop(event)"
+         onclick="dismissSheetBackdrop(event)"
+         class="fixed inset-0 z-[15] bg-black/35 backdrop-blur-[1px] lg:hidden"></div>
+
+    <!-- ==================== ۴. پنل کشویی نیتیو (Bottom Sheet / Desktop Floating Inspector) ==================== -->
+    <section id="bottomSheet"
+             class="fixed inset-x-0 z-20 sheet-glass border-t border-white/10 rounded-t-[24px] shadow-2xl flex flex-col max-h-[48dvh]"
+             style="bottom: calc(64px + var(--safe-bottom));">
+
+        <!-- دستگیره کشویی بالای پنل -->
+        <div onclick="closeSheet()" class="w-full pt-2.5 pb-2 px-4 flex items-center justify-between cursor-pointer shrink-0 border-b border-white/[0.06]">
+            <span id="sheetTitle" class="text-xs font-black text-white">تیم و ترکیب</span>
+            <div class="w-10 h-1 rounded-full bg-white/25 lg:hidden"></div>
+            <button type="button" class="w-7 h-7 rounded-full bg-white/[0.06] text-slate-300 hover:text-white text-xs flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <!-- محتوای اسکرول‌پذیر داخلی پنل -->
+        <div class="sheet-scroll-body flex-1 no-scrollbar p-3.5 space-y-3.5">
+
+            <!-- ========== پنل ۱: تیم و ترکیب ========== -->
+            <div id="sheet-team" class="sheet-pane hidden space-y-3.5">
+                <!-- آمار فشرده خطوط -->
+                <div class="grid grid-cols-4 gap-1.5 bg-oled/70 border border-white/[0.07] rounded-2xl p-2 text-center">
+                    <div><div class="text-[10px] text-slate-400">حمله</div><div id="statAtt" class="text-xs font-black text-rose-400">81</div></div>
+                    <div><div class="text-[10px] text-slate-400">هافبک</div><div id="statMid" class="text-xs font-black text-amber-400">79</div></div>
+                    <div><div class="text-[10px] text-slate-400">دفاع</div><div id="statDef" class="text-xs font-black text-sky-400">79</div></div>
+                    <div><div class="text-[10px] text-slate-400">میانگین</div><div id="statOvr" class="text-xs font-black text-emerald-400">80</div></div>
+                </div>
+
+                <!-- حالت بازی (11 / 7 / 5) -->
+                <div class="grid grid-cols-3 gap-1.5 bg-oled p-1 rounded-xl border border-white/[0.07]">
+                    <button type="button" onclick="setGameMode(11)" data-gmode="11" class="gmode-btn tap-fx py-1.5 rounded-lg text-[11px] font-black cursor-pointer">۱۱ نفره</button>
+                    <button type="button" onclick="setGameMode(7)" data-gmode="7" class="gmode-btn tap-fx py-1.5 rounded-lg text-[11px] font-black cursor-pointer">۷ نفره</button>
+                    <button type="button" onclick="setGameMode(5)" data-gmode="5" class="gmode-btn tap-fx py-1.5 rounded-lg text-[11px] font-black cursor-pointer">فوتسال ۵</button>
+                </div>
+
+                <!-- انتخاب تیم‌ها (22 تیم به‌روز 2026/27) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-300">انتخاب تیم (فصل 2026/27)</span>
+                        <div class="flex gap-1 text-[10px]">
+                            <button type="button" onclick="setTeamCat('iran')" data-tcat="iran" class="tcat-btn px-2 py-0.5 rounded-md font-bold cursor-pointer">ایران</button>
+                            <button type="button" onclick="setTeamCat('europe')" data-tcat="europe" class="tcat-btn px-2 py-0.5 rounded-md font-bold cursor-pointer">اروپا</button>
+                            <button type="button" onclick="setTeamCat('national')" data-tcat="national" class="tcat-btn px-2 py-0.5 rounded-md font-bold cursor-pointer">ملی</button>
+                        </div>
+                    </div>
+                    <div id="homeTeamsGrid" class="grid grid-cols-2 gap-1.5"></div>
+                </div>
+
+                <!-- سیستم بازی -->
+                <div class="space-y-1.5">
+                    <span class="text-[11px] font-bold text-slate-300">سیستم بازی</span>
+                    <div id="homeFormationsGrid" class="grid grid-cols-5 gap-1" dir="ltr"></div>
+                </div>
+
+                <!-- تیم حریف -->
+                <div class="rounded-2xl bg-oled/80 border border-white/[0.08] p-2.5 space-y-2">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-extrabold text-amber-400">⚔️ نمایش تیم حریف</span>
+                        <input id="chkShowAway" type="checkbox" onchange="toggleAwayTeam(this.checked)" class="w-4 h-4 accent-amber-400 cursor-pointer">
+                    </label>
+                    <div id="awayControls" class="hidden grid grid-cols-2 gap-2 pt-1.5 border-t border-white/[0.07]">
+                        <select id="selAwayTeam" onchange="applyPresetTeam(this.value, 'away')" class="rounded-xl bg-surface border border-white/10 px-2 py-1.5 text-[11px] font-bold text-white focus:outline-none"></select>
+                        <select id="selAwayFormation" onchange="applyFormation(this.value, 'away')" dir="ltr" class="rounded-xl bg-surface border border-white/10 px-2 py-1.5 text-[11px] font-bold text-white focus:outline-none"></select>
+                    </div>
+                </div>
+
+                <!-- تم زمین -->
+                <div class="space-y-1.5">
+                    <span class="text-[11px] font-bold text-slate-300">تم زمین چمن</span>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" onclick="setPitchTheme('emerald')" data-ptheme="emerald" class="ptheme-btn tap-fx py-1.5 rounded-xl text-[10px] font-bold border cursor-pointer">🌿 استادیوم</button>
+                        <button type="button" onclick="setPitchTheme('night')" data-ptheme="night" class="ptheme-btn tap-fx py-1.5 rounded-xl text-[10px] font-bold border cursor-pointer">🌙 شب</button>
+                        <button type="button" onclick="setPitchTheme('slate')" data-ptheme="slate" class="ptheme-btn tap-fx py-1.5 rounded-xl text-[10px] font-bold border cursor-pointer">📋 مربیگری</button>
+                        <button type="button" onclick="setPitchTheme('blueprint')" data-ptheme="blueprint" class="ptheme-btn tap-fx py-1.5 rounded-xl text-[10px] font-bold border cursor-pointer">📐 کلاسیک</button>
+                    </div>
+                </div>
+
+                <!-- ضربات ایستگاهی -->
+                <div class="space-y-1.5">
+                    <span class="text-[11px] font-bold text-emerald-400">ضربات ایستگاهی آماده</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="applySetPiece('kickoff')" class="tap-fx rounded-xl bg-oled border border-white/[0.08] py-2 text-[10px] font-bold text-slate-200 cursor-pointer">⚽ شروع</button>
+                        <button type="button" onclick="applySetPiece('corner_att')" class="tap-fx rounded-xl bg-oled border border-white/[0.08] py-2 text-[10px] font-bold text-slate-200 cursor-pointer">🚩 کرنر حمله</button>
+                        <button type="button" onclick="applySetPiece('corner_def')" class="tap-fx rounded-xl bg-oled border border-white/[0.08] py-2 text-[10px] font-bold text-slate-200 cursor-pointer">🛡️ کرنر دفاع</button>
+                        <button type="button" onclick="applySetPiece('fk_direct')" class="tap-fx rounded-xl bg-oled border border-white/[0.08] py-2 text-[10px] font-bold text-slate-200 cursor-pointer">🎯 آزاد مستقیم</button>
+                        <button type="button" onclick="applySetPiece('fk_wide')" class="tap-fx rounded-xl bg-oled border border-white/[0.08] py-2 text-[10px] font-bold text-slate-200 cursor-pointer">📐 آزاد جناح</button>
+                        <button type="button" onclick="applySetPiece('goal_kick')" class="tap-fx rounded-xl bg-oled border border-white/[0.08] py-2 text-[10px] font-bold text-slate-200 cursor-pointer">🧤 شروع دروازه</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== پنل ۲: ابزار رسم ========== -->
+            <div id="sheet-draw" class="sheet-pane hidden space-y-3.5">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    <button type="button" onclick="pickDrawTool('move')" data-dtool="move" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">✋ جابه‌جایی</button>
+                    <button type="button" onclick="pickDrawTool('pass')" data-dtool="pass" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">↗ پاس مستقیم</button>
+                    <button type="button" onclick="pickDrawTool('curved')" data-dtool="curved" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">⤴ پاس کات‌دار</button>
+                    <button type="button" onclick="pickDrawTool('run')" data-dtool="run" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">⇢ حرکت بدون توپ</button>
+                    <button type="button" onclick="pickDrawTool('dribble')" data-dtool="dribble" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">〰️ مسیر دریبل</button>
+                    <button type="button" onclick="pickDrawTool('zone')" data-dtool="zone" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">◎ منطقه پرس</button>
+                    <button type="button" onclick="pickDrawTool('polygon')" data-dtool="polygon" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">△ مثلث پاس</button>
+                    <button type="button" onclick="pickDrawTool('text')" data-dtool="text" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">🔤 متن روی زمین</button>
+                    <button type="button" onclick="pickDrawTool('freehand')" data-dtool="freehand" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">✏️ قلم آزاد</button>
+                    <button type="button" onclick="pickDrawTool('eraser')" data-dtool="eraser" class="dtool-btn tap-fx rounded-xl py-2.5 px-2.5 text-[11px] font-bold border cursor-pointer">🧽 پاک‌کن تکی</button>
+                </div>
+
+                <div class="rounded-2xl bg-oled/80 border border-white/[0.08] p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-300">رنگ خطوط</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="setDrawColor('#FFFFFF')" data-dcol="#FFFFFF" class="dcol-btn w-6 h-6 rounded-full bg-white cursor-pointer"></button>
+                            <button type="button" onclick="setDrawColor('#FACC15')" data-dcol="#FACC15" class="dcol-btn w-6 h-6 rounded-full bg-yellow-400 cursor-pointer"></button>
+                            <button type="button" onclick="setDrawColor('#22D3EE')" data-dcol="#22D3EE" class="dcol-btn w-6 h-6 rounded-full bg-cyan-400 cursor-pointer"></button>
+                            <button type="button" onclick="setDrawColor('#10B981')" data-dcol="#10B981" class="dcol-btn w-6 h-6 rounded-full bg-emerald-500 cursor-pointer"></button>
+                            <button type="button" onclick="setDrawColor('#EF4444')" data-dcol="#EF4444" class="dcol-btn w-6 h-6 rounded-full bg-red-500 cursor-pointer"></button>
+                            <button type="button" onclick="setDrawColor('#F97316')" data-dcol="#F97316" class="dcol-btn w-6 h-6 rounded-full bg-orange-500 cursor-pointer"></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/[0.07]">
+                        <span class="text-[11px] font-bold text-slate-300">ضخامت</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="setDrawWidth(2.5)" data-dw="2.5" class="dw-btn px-3 py-1 rounded-lg text-[10px] font-bold border cursor-pointer">نازک</button>
+                            <button type="button" onclick="setDrawWidth(4)" data-dw="4" class="dw-btn px-3 py-1 rounded-lg text-[10px] font-bold border cursor-pointer">متوسط</button>
+                            <button type="button" onclick="setDrawWidth(6)" data-dw="6" class="dw-btn px-3 py-1 rounded-lg text-[10px] font-bold border cursor-pointer">ضخیم</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="clearAllDrawings()"
+                    class="tap-fx w-full rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold py-2.5 cursor-pointer">
+                    🗑️ پاک کردن تمام نقاشی‌ها
+                </button>
+            </div>
+
+            <!-- ========== پنل ۳: آنالیز و اندازه مهره‌ها ========== -->
+            <div id="sheet-analysis" class="sheet-pane hidden space-y-2.5">
+                <!-- اسلایدر زنده اندازه مهره‌ها -->
+                <div class="rounded-2xl bg-oled/85 border border-emerald-500/30 p-3 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span class="text-emerald-400">👕 اندازه مهره‌های بازیکنان</span>
+                        <span id="tokenScaleVal" class="font-black text-white bg-emerald-500/20 px-2 py-0.5 rounded-lg" dir="ltr">1.25x</span>
+                    </div>
+                    <input id="tokenScaleSlider" type="range" min="0.85" max="1.55" step="0.05" value="1.25"
+                        oninput="setTokenScale(this.value)" class="w-full">
+                </div>
+
+                <label class="flex items-center justify-between rounded-xl bg-oled/75 border border-white/[0.08] px-3.5 py-2.5 cursor-pointer">
+                    <span class="text-xs font-bold text-slate-200">📏 نیم‌فضاهای ۵ کاناله (Half-Spaces)</span>
+                    <input id="chkHalfSpaces" type="checkbox" onchange="toggleAnalysis('halfSpaces', this.checked)" class="w-4 h-4 accent-emerald-400">
+                </label>
+
+                <label class="flex items-center justify-between rounded-xl bg-oled/75 border border-white/[0.08] px-3.5 py-2.5 cursor-pointer">
+                    <span class="text-xs font-bold text-slate-200">🔢 شبکه ۱۸ منطقه زمین</span>
+                    <input id="chkZones18" type="checkbox" onchange="toggleAnalysis('zones18', this.checked)" class="w-4 h-4 accent-emerald-400">
+                </label>
+
+                <div class="rounded-2xl bg-oled/75 border border-rose-500/30 p-3 space-y-2">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-extrabold text-rose-400">🚩 خط آفساید هوشمند</span>
+                        <input id="chkOffside" type="checkbox" onchange="toggleAnalysis('offsideLine', this.checked)" class="w-4 h-4 accent-rose-500">
+                    </label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" onclick="setOffsideMode('auto')" data-omode="auto" class="omode-btn tap-fx py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer">قفل روی آخرین مدافع</button>
+                        <button type="button" onclick="setOffsideMode('manual')" data-omode="manual" class="omode-btn tap-fx py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer">جابه‌جایی دستی</button>
+                    </div>
+                </div>
+
+                <label class="flex items-center justify-between rounded-xl bg-oled/75 border border-white/[0.08] px-3.5 py-2.5 cursor-pointer">
+                    <span class="text-xs font-bold text-slate-200">👁️ مخروط دید بازیکنان (Vision Cone)</span>
+                    <input id="chkVision" type="checkbox" onchange="toggleAnalysis('visionCones', this.checked)" class="w-4 h-4 accent-cyan-400">
+                </label>
+
+                <label class="flex items-center justify-between rounded-xl bg-oled/75 border border-white/[0.08] px-3.5 py-2.5 cursor-pointer">
+                    <span class="text-xs font-bold text-slate-200">🔦 نورپردازی تمرکز (Spotlight)</span>
+                    <input id="chkSpotlight" type="checkbox" onchange="toggleAnalysis('spotlightMode', this.checked)" class="w-4 h-4 accent-amber-400">
+                </label>
+
+                <label class="flex items-center justify-between rounded-xl bg-oled/75 border border-white/[0.08] px-3.5 py-2.5 cursor-pointer">
+                    <span class="text-xs font-bold text-slate-200">🔗 شبکه ارتباطی خطوط (Pass Links)</span>
+                    <input id="chkPassLinks" type="checkbox" onchange="toggleAnalysis('autoPassLinks', this.checked)" class="w-4 h-4 accent-emerald-400">
+                </label>
+            </div>
+
+            <!-- ========== پنل ۴: انیمیشن (Playbook) ========== -->
+            <div id="sheet-playbook" class="sheet-pane hidden space-y-3">
+                <div class="rounded-2xl bg-oled/80 border border-white/[0.08] p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-emerald-400">تایم‌لاین فریم‌به‌فریم</span>
+                        <span id="frameCounter" class="text-[11px] font-bold text-slate-400">فریم ۱ از ۱</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="stepKeyframe(-1)" class="tap-fx w-9 h-9 rounded-xl bg-surface border border-white/10 text-slate-200 text-xs cursor-pointer">⏮</button>
+                        <button type="button" onclick="togglePlayAnimation()" id="pbPlayBtn" class="tap-fx flex-1 h-9 rounded-xl bg-emerald-500 text-oled text-xs font-black cursor-pointer">▶ پخش انیمیشن</button>
+                        <button type="button" onclick="stepKeyframe(1)" class="tap-fx w-9 h-9 rounded-xl bg-surface border border-white/10 text-slate-200 text-xs cursor-pointer">⏭</button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1 bg-surface p-1 rounded-xl border border-white/10 text-[10px] font-bold" dir="ltr">
+                            <button type="button" onclick="setAnimSpeed(0.5)" data-spd="0.5" class="spd-btn px-2 py-1 rounded-lg cursor-pointer">0.5x</button>
+                            <button type="button" onclick="setAnimSpeed(1)" data-spd="1" class="spd-btn px-2 py-1 rounded-lg cursor-pointer">1x</button>
+                            <button type="button" onclick="setAnimSpeed(1.5)" data-spd="1.5" class="spd-btn px-2 py-1 rounded-lg cursor-pointer">1.5x</button>
+                            <button type="button" onclick="setAnimSpeed(2)" data-spd="2" class="spd-btn px-2 py-1 rounded-lg cursor-pointer">2x</button>
+                        </div>
+                        <button type="button" id="btnLoopAnim" onclick="toggleLoop()" class="tap-fx px-3 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer">🔁 تکرار</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" onclick="addKeyframe()" class="tap-fx rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold py-2 cursor-pointer">+ فریم جدید</button>
+                    <button type="button" onclick="duplicateKeyframe()" class="tap-fx rounded-xl bg-surface border border-white/10 text-slate-200 text-xs font-bold py-2 cursor-pointer">کپی فریم</button>
+                    <button type="button" onclick="deleteKeyframe()" class="tap-fx rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold py-2 cursor-pointer">حذف فریم</button>
+                </div>
+
+                <div id="keyframesList" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="recordVideoExport()"
+                        class="tap-fx rounded-xl bg-gradient-to-l from-amber-500 to-amber-400 text-oled text-[11px] font-black py-2.5 px-2 cursor-pointer shadow-md">
+                        🎥 ضبط ویدیو
+                    </button>
+                    <button type="button" onclick="exportStoryboardPNG()"
+                        class="tap-fx rounded-xl bg-surfaceHi border border-emerald-500/40 text-emerald-300 text-[11px] font-black py-2.5 px-2 cursor-pointer">
+                        🖼️ استوری‌بورد PNG
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== پنل ۵: کیت و نیمکت ========== -->
+            <div id="sheet-kit" class="sheet-pane hidden space-y-3.5">
+                <div class="grid grid-cols-2 gap-1.5 bg-oled p-1 rounded-xl border border-white/[0.08]">
+                    <button type="button" onclick="setKitEditTeam('home')" data-kteam="home" class="kteam-btn tap-fx py-1.5 rounded-lg text-xs font-bold cursor-pointer">کیت میزبان</button>
+                    <button type="button" onclick="setKitEditTeam('away')" data-kteam="away" class="kteam-btn tap-fx py-1.5 rounded-lg text-xs font-bold cursor-pointer">کیت حریف</button>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2">
+                    <label class="rounded-xl bg-oled border border-white/[0.08] p-2 flex flex-col items-center gap-1 cursor-pointer">
+                        <input id="inpKitC1" type="color" oninput="updateKitDesign()" class="w-6 h-6">
+                        <span class="text-[10px] text-slate-300">اصلی</span>
+                    </label>
+                    <label class="rounded-xl bg-oled border border-white/[0.08] p-2 flex flex-col items-center gap-1 cursor-pointer">
+                        <input id="inpKitC2" type="color" oninput="updateKitDesign()" class="w-6 h-6">
+                        <span class="text-[10px] text-slate-300">دوم</span>
+                    </label>
+                    <label class="rounded-xl bg-oled border border-white/[0.08] p-2 flex flex-col items-center gap-1 cursor-pointer">
+                        <input id="inpKitNum" type="color" oninput="updateKitDesign()" class="w-6 h-6">
+                        <span class="text-[10px] text-slate-300">شماره</span>
+                    </label>
+                    <label class="rounded-xl bg-oled border border-white/[0.08] p-2 flex flex-col items-center gap-1 cursor-pointer">
+                        <input id="inpKitGK" type="color" oninput="updateKitDesign()" class="w-6 h-6">
+                        <span class="text-[10px] text-slate-300">دروازه‌بان</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" onclick="setKitPattern('solid')" data-kpat="solid" class="kpat-btn tap-fx py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer">ساده</button>
+                    <button type="button" onclick="setKitPattern('vertical')" data-kpat="vertical" class="kpat-btn tap-fx py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer">عمودی</button>
+                    <button type="button" onclick="setKitPattern('horizontal')" data-kpat="horizontal" class="kpat-btn tap-fx py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer">افقی</button>
+                    <button type="button" onclick="setKitPattern('halves')" data-kpat="halves" class="kpat-btn tap-fx py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer">دوتکه</button>
+                    <button type="button" onclick="setKitPattern('sash')" data-kpat="sash" class="kpat-btn tap-fx py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer">مورب</button>
+                    <button type="button" onclick="setKitPattern('sleeves')" data-kpat="sleeves" class="kpat-btn tap-fx py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer">آستین متفاوت</button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                    <label class="flex items-center justify-center gap-1.5 rounded-xl bg-oled border border-white/[0.08] py-2 cursor-pointer font-bold">
+                        <input id="chkShowNames" type="checkbox" checked onchange="toggleDisplay('showNames', this.checked)" class="accent-emerald-400">
+                        <span>نام‌ها</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1.5 rounded-xl bg-oled border border-white/[0.08] py-2 cursor-pointer font-bold">
+                        <input id="chkShowOvr" type="checkbox" checked onchange="toggleDisplay('showOVR', this.checked)" class="accent-emerald-400">
+                        <span>OVR</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1.5 rounded-xl bg-oled border border-white/[0.08] py-2 cursor-pointer font-bold">
+                        <input id="chkShowBall" type="checkbox" checked onchange="toggleDisplay('showBall', this.checked)" class="accent-emerald-400">
+                        <span>توپ ⚽</span>
+                    </label>
+                </div>
+
+                <div class="space-y-1.5 pt-1 border-t border-white/[0.07]">
+                    <div class="text-[11px] font-extrabold text-amber-400">نیمکت ذخیره (ضربه برای تعویض)</div>
+                    <div id="benchContainer" class="grid grid-cols-2 gap-1.5"></div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ==================== ۵. نوار ناوبری پایینی نیتیو (Bottom Dock - 64px) ==================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 app-glass border-t border-white/[0.08] px-2 flex items-center justify-around"
+         style="height: calc(64px + var(--safe-bottom)); padding-bottom: var(--safe-bottom);">
+        <button type="button" onclick="toggleSheet('team')" data-dock="team" class="dock-btn tap-fx flex flex-col items-center justify-center gap-0.5 w-16 h-12 rounded-2xl cursor-pointer">
+            <span class="text-lg leading-none">⚽</span>
+            <span class="text-[10px] font-bold">تیم و ترکیب</span>
+        </button>
+        <button type="button" onclick="toggleSheet('draw')" data-dock="draw" class="dock-btn tap-fx flex flex-col items-center justify-center gap-0.5 w-16 h-12 rounded-2xl cursor-pointer">
+            <span class="text-lg leading-none">✏️</span>
+            <span class="text-[10px] font-bold">ابزار رسم</span>
+        </button>
+        <button type="button" onclick="toggleSheet('analysis')" data-dock="analysis" class="dock-btn tap-fx flex flex-col items-center justify-center gap-0.5 w-16 h-12 rounded-2xl cursor-pointer">
+            <span class="text-lg leading-none">🎯</span>
+            <span class="text-[10px] font-bold">آنالیز</span>
+        </button>
+        <button type="button" onclick="toggleSheet('playbook')" data-dock="playbook" class="dock-btn tap-fx flex flex-col items-center justify-center gap-0.5 w-16 h-12 rounded-2xl cursor-pointer">
+            <span class="text-lg leading-none">🎬</span>
+            <span class="text-[10px] font-bold">انیمیشن</span>
+        </button>
+        <button type="button" onclick="toggleSheet('kit')" data-dock="kit" class="dock-btn tap-fx flex flex-col items-center justify-center gap-0.5 w-16 h-12 rounded-2xl cursor-pointer">
+            <span class="text-lg leading-none">👕</span>
+            <span class="text-[10px] font-bold">کیت و نیمکت</span>
+        </button>
+    </nav>
+
+    <!-- ==================== ۶. مودال ویرایش بازیکن (Native Sheet) ==================== -->
+    <div id="playerModal" class="modal-mask fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+        <div onclick="closePlayerModal()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+        <div class="modal-sheet sheet-scroll-body relative w-full max-w-md rounded-t-[26px] sm:rounded-[26px] sheet-glass border border-white/15 p-5 shadow-2xl space-y-4 max-h-[85dvh]">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 class="text-sm font-black text-white">ویرایش بازیکن</h3>
+                <button type="button" onclick="closePlayerModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+                <div class="col-span-6">
+                    <label class="block text-[10px] text-slate-400 mb-1">نام بازیکن</label>
+                    <input id="edName" type="text" maxlength="20" class="w-full rounded-xl bg-oled border border-white/10 focus:border-emerald-400 px-3 py-2 text-xs font-bold text-white focus:outline-none">
+                </div>
+                <div class="col-span-3">
+                    <label class="block text-[10px] text-slate-400 mb-1">شماره</label>
+                    <input id="edNum" type="number" min="1" max="99" dir="ltr" class="w-full rounded-xl bg-oled border border-white/10 focus:border-emerald-400 px-2 py-2 text-xs font-black text-center text-white focus:outline-none">
+                </div>
+                <div class="col-span-3">
+                    <label class="block text-[10px] text-slate-400 mb-1">پست</label>
+                    <select id="edPos" dir="ltr" class="w-full rounded-xl bg-oled border border-white/10 focus:border-emerald-400 px-1.5 py-2 text-xs font-black text-emerald-400 focus:outline-none">
+                        <option>GK</option><option>RB</option><option>CB</option><option>LB</option><option>RWB</option><option>LWB</option>
+                        <option>CDM</option><option>CM</option><option>CAM</option><option>RM</option><option>LM</option>
+                        <option>RW</option><option>LW</option><option>ST</option><option>CF</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-oled/80 rounded-2xl p-3 border border-white/[0.08]">
+                <div>
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <span class="text-slate-400">قدرت (OVR)</span>
+                        <span id="edOvrVal" class="font-black text-emerald-400">85</span>
+                    </div>
+                    <input id="edOvr" type="range" min="50" max="99" value="85" oninput="document.getElementById('edOvrVal').textContent=this.value" class="w-full">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <span class="text-slate-400">زاویه دید</span>
+                        <span id="edAngleVal" class="font-black text-cyan-400">270°</span>
+                    </div>
+                    <input id="edAngle" type="range" min="0" max="360" value="270" oninput="document.getElementById('edAngleVal').textContent=this.value+'°'" class="w-full">
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-[10px] text-slate-400">نشان‌های مسابقه</label>
+                <div id="edBadgesGrid" class="grid grid-cols-7 gap-1.5"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center justify-center gap-2 rounded-xl bg-oled border border-white/10 py-2.5 cursor-pointer text-xs font-bold">
+                    <input id="edSpotlight" type="checkbox" class="accent-amber-400">
+                    <span>🔦 نورپردازی</span>
+                </label>
+                <div id="edQuickSwapWrap">
+                    <select id="edQuickSwap" onchange="quickSwapFromModal(this.value)" class="w-full h-full rounded-xl bg-oled border border-amber-500/35 px-2.5 py-2 text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
+                        <option value="">⇄ تعویض با نیمکت...</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="button" onclick="savePlayerEdits()"
+                class="tap-fx w-full rounded-xl bg-gradient-to-l from-emerald-500 to-emerald-400 text-oled text-sm font-black py-3 cursor-pointer">
+                ذخیره تغییرات
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== ۷. مودال متن روی زمین ==================== -->
+    <div id="textModal" class="modal-mask fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div onclick="closeTextModal()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+        <div class="modal-sheet relative w-full max-w-sm rounded-[24px] sheet-glass border border-white/15 p-5 shadow-2xl space-y-4">
+            <h3 class="text-sm font-black text-white">افزودن متن روی زمین</h3>
+            <input id="inpPitchText" type="text" maxlength="32" placeholder="مثلاً: پرس از بالا یا فضای خالی..."
+                class="w-full rounded-xl bg-oled border border-white/15 focus:border-emerald-400 px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none">
+            <div class="flex gap-2">
+                <button type="button" onclick="confirmPitchText()" class="tap-fx flex-1 rounded-xl bg-emerald-500 text-oled text-xs font-black py-2.5 cursor-pointer">افزودن</button>
+                <button type="button" onclick="closeTextModal()" class="tap-fx px-4 rounded-xl bg-oled text-slate-300 text-xs font-bold py-2.5 cursor-pointer">لغو</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ۸. مودال خروجی PNG و مدیریت ذخیره ==================== -->
+    <div id="exportModal" class="modal-mask fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+        <div onclick="closeExportModal()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+        <div class="modal-sheet sheet-scroll-body relative w-full max-w-md rounded-t-[26px] sm:rounded-[26px] sheet-glass border border-white/15 p-5 shadow-2xl space-y-4 max-h-[85dvh]">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 class="text-sm font-black text-white">خروجی استودیویی و ذخیره تاکتیک</h3>
+                <button type="button" onclick="closeExportModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">عنوان / نتیجه</label>
+                    <input id="expTitle" type="text" placeholder="پرسپولیس ۲ - ۱ استقلال"
+                        class="w-full rounded-xl bg-oled border border-white/10 focus:border-emerald-400 px-3 py-2 text-xs font-bold text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">واترمارک پیج</label>
+                    <input id="expWatermark" type="text" value="@TACTIQ_PRO" dir="ltr"
+                        class="w-full rounded-xl bg-oled border border-white/10 focus:border-emerald-400 px-3 py-2 text-xs font-bold text-emerald-300 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-xs font-bold text-slate-300">دانلود تصویر بدون کشیدگی (PNG)</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="exportPNG('9:16')" class="tap-fx rounded-2xl bg-oled hover:bg-surfaceHi border border-white/10 hover:border-emerald-400 p-3 flex flex-col items-center gap-1 cursor-pointer">
+                        <span class="text-lg">📱</span>
+                        <span class="text-xs font-black text-white" dir="ltr">9:16</span>
+                        <span class="text-[10px] text-slate-400">استوری / ریلز</span>
+                    </button>
+                    <button type="button" onclick="exportPNG('1:1')" class="tap-fx rounded-2xl bg-oled hover:bg-surfaceHi border border-white/10 hover:border-emerald-400 p-3 flex flex-col items-center gap-1 cursor-pointer">
+                        <span class="text-lg">🖼️</span>
+                        <span class="text-xs font-black text-white" dir="ltr">1:1</span>
+                        <span class="text-[10px] text-slate-400">پست اینستا</span>
+                    </button>
+                    <button type="button" onclick="exportPNG('16:9')" class="tap-fx rounded-2xl bg-oled hover:bg-surfaceHi border border-white/10 hover:border-emerald-400 p-3 flex flex-col items-center gap-1 cursor-pointer">
+                        <span class="text-lg">🖥️</span>
+                        <span class="text-xs font-black text-white" dir="ltr">16:9</span>
+                        <span class="text-[10px] text-slate-400">یوتیوب</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-white/10">
+                <label class="block text-xs font-bold text-amber-400">ذخیره در حافظه گوشی (LocalStorage)</label>
+                <div class="flex gap-2">
+                    <input id="saveNameInp" type="text" placeholder="نام تاکتیک..."
+                        class="flex-1 rounded-xl bg-oled border border-white/10 focus:border-amber-400 px-3 py-2 text-xs font-bold text-white focus:outline-none">
+                    <button type="button" onclick="saveTacticLocal()" class="tap-fx px-4 rounded-xl bg-amber-500 text-oled text-xs font-black cursor-pointer">ذخیره</button>
+                </div>
+                <div id="savedListBox" class="space-y-1.5 max-h-32 overflow-y-auto no-scrollbar"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                <button type="button" onclick="exportJSON()" class="tap-fx rounded-xl bg-oled border border-white/10 text-cyan-300 text-xs font-bold py-2.5 cursor-pointer">📤 دانلود JSON</button>
+                <label class="tap-fx rounded-xl bg-oled border border-white/10 text-emerald-300 text-xs font-bold py-2.5 text-center cursor-pointer">
+                    📥 آپلود JSON
+                    <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- نوتیفیکیشن شناور بالا -->
+    <div id="toastPill"
+         class="fixed left-1/2 z-[60] rounded-full bg-white text-oled px-4 py-2 text-xs font-black shadow-2xl flex items-center gap-1.5 whitespace-nowrap"
+         style="top: calc(62px + var(--safe-top));">
+        <span class="text-emerald-600">✦</span>
+        <span id="toastText"></span>
+    </div>
+
+    <!-- ==================== ۹. موتور کامل جاوااسکریپت ==================== -->
+    <script>
+        /* ============================================================================
+           ۱. سیستم‌های بازی (۱۰ سیستم برای ۱۱ نفره + ۷ نفره + ۵ نفره)
+           ============================================================================ */
+        const FORMATIONS = {
+            11: {
+                '4-3-3': [
+                    ['GK',0.50,0.91], ['RB',0.84,0.74], ['CB',0.63,0.77], ['CB',0.37,0.77], ['LB',0.16,0.74],
+                    ['CDM',0.50,0.60], ['CM',0.70,0.48], ['CM',0.30,0.48],
+                    ['RW',0.81,0.25], ['ST',0.50,0.18], ['LW',0.19,0.25]
+                ],
+                '4-2-3-1': [
+                    ['GK',0.50,0.91], ['RB',0.84,0.75], ['CB',0.63,0.78], ['CB',0.37,0.78], ['LB',0.16,0.75],
+                    ['CDM',0.63,0.59], ['CDM',0.37,0.59],
+                    ['RW',0.80,0.38], ['CAM',0.50,0.38], ['LW',0.20,0.38], ['ST',0.50,0.18]
+                ],
+                '3-5-2': [
+                    ['GK',0.50,0.91], ['CB',0.73,0.76], ['CB',0.50,0.79], ['CB',0.27,0.76],
+                    ['RWB',0.86,0.51], ['CM',0.65,0.54], ['CDM',0.50,0.61], ['CM',0.35,0.54], ['LWB',0.14,0.51],
+                    ['ST',0.63,0.21], ['ST',0.37,0.21]
+                ],
+                '4-4-2': [
+                    ['GK',0.50,0.91], ['RB',0.84,0.75], ['CB',0.63,0.78], ['CB',0.37,0.78], ['LB',0.16,0.75],
+                    ['RM',0.83,0.49], ['CM',0.61,0.53], ['CM',0.39,0.53], ['LM',0.17,0.49],
+                    ['ST',0.63,0.21], ['ST',0.37,0.21]
+                ],
+                '3-4-3': [
+                    ['GK',0.50,0.91], ['CB',0.73,0.76], ['CB',0.50,0.79], ['CB',0.27,0.76],
+                    ['RM',0.85,0.51], ['CM',0.62,0.54], ['CM',0.38,0.54], ['LM',0.15,0.51],
+                    ['RW',0.80,0.24], ['ST',0.50,0.18], ['LW',0.20,0.24]
+                ],
+                '5-3-2': [
+                    ['GK',0.50,0.91], ['RWB',0.87,0.68], ['CB',0.69,0.77], ['CB',0.50,0.79], ['CB',0.31,0.77], ['LWB',0.13,0.68],
+                    ['CM',0.69,0.50], ['CDM',0.50,0.56], ['CM',0.31,0.50],
+                    ['ST',0.63,0.21], ['ST',0.37,0.21]
+                ],
+                '4-1-4-1': [
+                    ['GK',0.50,0.91], ['RB',0.84,0.75], ['CB',0.63,0.78], ['CB',0.37,0.78], ['LB',0.16,0.75],
+                    ['CDM',0.50,0.62],
+                    ['RM',0.84,0.43], ['CM',0.62,0.46], ['CM',0.38,0.46], ['LM',0.16,0.43], ['ST',0.50,0.19]
+                ],
+                '4-3-1-2': [
+                    ['GK',0.50,0.91], ['RB',0.84,0.75], ['CB',0.63,0.78], ['CB',0.37,0.78], ['LB',0.16,0.75],
+                    ['CM',0.72,0.56], ['CDM',0.50,0.60], ['CM',0.28,0.56], ['CAM',0.50,0.38],
+                    ['ST',0.64,0.20], ['ST',0.36,0.20]
+                ],
+                '4-2-4': [
+                    ['GK',0.50,0.91], ['RB',0.84,0.75], ['CB',0.63,0.78], ['CB',0.37,0.78], ['LB',0.16,0.75],
+                    ['CM',0.63,0.54], ['CM',0.37,0.54],
+                    ['RW',0.84,0.26], ['ST',0.61,0.19], ['ST',0.39,0.19], ['LW',0.16,0.26]
+                ],
+                '5-4-1': [
+                    ['GK',0.50,0.91], ['RWB',0.87,0.69], ['CB',0.69,0.78], ['CB',0.50,0.80], ['CB',0.31,0.78], ['LWB',0.13,0.69],
+                    ['RM',0.82,0.47], ['CM',0.61,0.51], ['CM',0.39,0.51], ['LM',0.18,0.47], ['ST',0.50,0.21]
+                ]
+            },
+            7: {
+                '2-3-1': [['GK',0.50,0.90],['CB',0.68,0.72],['CB',0.32,0.72],['RM',0.82,0.49],['CM',0.50,0.51],['LM',0.18,0.49],['ST',0.50,0.22]],
+                '3-2-1': [['GK',0.50,0.90],['RB',0.78,0.71],['CB',0.50,0.74],['LB',0.22,0.71],['CM',0.66,0.46],['CM',0.34,0.46],['ST',0.50,0.22]],
+                '2-2-2': [['GK',0.50,0.90],['CB',0.68,0.73],['CB',0.32,0.73],['CM',0.68,0.49],['CM',0.32,0.49],['ST',0.65,0.23],['ST',0.35,0.23]]
+            },
+            5: {
+                '1-2-1': [['GK',0.50,0.90],['CB',0.50,0.69],['RM',0.78,0.47],['LM',0.22,0.47],['ST',0.50,0.23]],
+                '2-2':   [['GK',0.50,0.90],['CB',0.68,0.67],['CB',0.32,0.67],['ST',0.68,0.29],['ST',0.32,0.29]],
+                '1-1-2': [['GK',0.50,0.90],['CB',0.50,0.71],['CM',0.50,0.49],['ST',0.68,0.25],['ST',0.32,0.25]]
+            }
+        };
+
+        /* ============================================================================
+           ۲. دیتابیس ۲۲ تیم به‌روز فصل ۲۰۲۶/۲۰۲۷ (ایران، اروپا، ملی)
+           ============================================================================ */
+        const TEAMS_DB = [
+            // --- ایران ---
+            { id:'persepolis', cat:'iran', name:'پرسپولیس', c1:'#DC2626', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#F59E0B', pat:'solid',
+              squad:[['نیازمند',1,82],['عیدی',2,77],['کنعانی‌زادگان',6,81,1],['زارع',4,78],['جلالی',3,80],['پورعلی',8,77],['خدابنده‌لو',10,79],['بیفوما',11,80],['عمری',77,79],['محبی',7,81],['علیپور',9,80]],
+              bench:[['اورونوف',70,83],['سروش رفیعی',14,79],['احمدزاده',18,77],['میلاد محمدی',33,79]] },
+            { id:'esteghlal', cat:'iran', name:'استقلال', c1:'#1D4ED8', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#10B981', pat:'solid',
+              squad:[['فرعباسی',1,79],['تورانیان',2,77],['آشورماتوف',5,79],['سامان فلاح',3,79],['گودرزی',33,78],['چشمی',4,80,1],['رزاقی‌نیا',6,77],['اسلامی',8,78],['یاسر آسانی',7,81],['کوشکی',20,78],['قلی‌زاده',87,77]],
+              bench:[['سحرخیزان',11,80],['ماشاریپوف',77,81],['مهدی قایدی',10,83],['آزادی',9,78]] },
+            { id:'tractor', cat:'iran', name:'تراکتور', c1:'#B91C1C', c2:'#F8FAFC', numC:'#FFFFFF', gkC:'#F59E0B', pat:'vertical',
+              squad:[['بیرانوند',1,83],['اسماعیلی‌فر',11,80],['خلیل‌زاده',3,81,1],['دانشگر',5,80],['نادری',2,79],['خامربکوف',6,80],['هلیلوویچ',8,81],['حبیبی‌نژاد',10,79],['زائرکاظمینی',7,78],['حسین‌زاده',99,82],['مغانلو',70,81]],
+              bench:[['مهدی ترابی',9,82],['زکی‌پور',14,77],['مهرداد محمدی',17,78]] },
+            { id:'sepahan', cat:'iran', name:'سپاهان', c1:'#EAB308', c2:'#0F172A', numC:'#0F172A', gkC:'#22D3EE', pat:'solid',
+              squad:[['حسینی',1,81],['آریا یوسفی',2,79],['حزباوی',5,80],['هادی محمدی',3,78],['حاج‌صفی',28,80,1],['حاجی‌عیدی',6,78],['نورافکن',66,80],['رضاوند',8,78],['لطفی',10,79],['لیموچی',7,81],['کسری طاهری',9,78]],
+              bench:[['کاوه رضایی',11,78],['رضا شکاری',14,78],['کامارا',20,79]] },
+
+            // --- اروپا (۱۲ باشگاه) ---
+            { id:'realmadrid', cat:'europe', name:'رئال مادرید', c1:'#F8FAFC', c2:'#D4AF37', numC:'#0F172A', gkC:'#10B981', pat:'solid',
+              squad:[['کورتوا',1,90],['آرنولد',12,88],['میلیتائو',3,87],['کوناته',16,87],['کوکوریا',17,85],['شوامنی',14,86],['والورده',8,90,1],['بلینگام',5,91],['برناردو',20,88],['وینیسیوس',7,92],['امباپه',10,93]],
+              bench:[['رودریگو',11,87],['اندریک',9,84],['آردا گولر',15,84],['کاماوینگا',6,86],['رودیگر',22,87]] },
+            { id:'barcelona', cat:'europe', name:'بارسلونا', c1:'#1D4ED8', c2:'#991B1B', numC:'#FACC15', gkC:'#22C55E', pat:'halves',
+              squad:[['خوان گارسیا',1,86],['کونده',23,87],['کوبارسی',5,86],['آرائوخو',4,87,1],['بالده',3,85],['رودری',16,92],['پدری',8,90],['دی‌یونگ',21,87],['یامال',10,91],['رافینیا',11,89],['ژسوس',9,85]],
+              bench:[['دنی اولمو',20,86],['گاوی',6,86],['گوردون',17,85],['فرمین لوپز',7,83]] },
+            { id:'mancity', cat:'europe', name:'منچسترسیتی', c1:'#38BDF8', c2:'#FFFFFF', numC:'#0F172A', gkC:'#F59E0B', pat:'solid',
+              squad:[['دوناروما',1,90],['ریکو لوئیس',82,84],['روبن دیاز',3,89,1],['مارک گهی',6,86],['گواردیول',24,87],['انزو',17,86],['اندرسون',5,83],['فودن',47,89],['شرکی',10,85],['مرموش',7,87],['هالند',9,92]],
+              bench:[['دوکو',11,85],['آیت نوری',21,84],['کواچیچ',8,84],['خوسانوف',45,82]] },
+            { id:'arsenal', cat:'europe', name:'آرسنال', c1:'#EF4444', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#FACC15', pat:'sleeves',
+              squad:[['رایا',1,87],['تیمبر',12,86],['سالیبا',2,90],['گابریل',6,89],['کالافیوری',33,85],['زوبیمندی',36,86],['دکلن رایس',41,89],['اودگارد',8,90,1],['ساکا',7,90],['ازه',10,86],['یوکرش',14,89]],
+              bench:[['هاورتز',29,85],['گیمارش',39,87],['بن وایت',4,85],['مرینو',23,84]] },
+            { id:'liverpool', cat:'europe', name:'لیورپول', c1:'#C8102E', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#14B8A6', pat:'solid',
+              squad:[['آلیسون',1,89],['فریمپونگ',30,86],['فن دایک',4,90,1],['ژاکه',5,83],['کرکز',6,84],['گراونبرخ',38,86],['مک‌آلیستر',10,88],['ویرتز',7,91],['سوبوسلای',8,86],['بارکولا',29,87],['ایساک',9,90]],
+              bench:[['گاکپو',18,86],['اکیتیکه',22,84],['کیه‌زا',14,83],['بردلی',12,82]] },
+            { id:'bayern', cat:'europe', name:'بایرن مونیخ', c1:'#DC052D', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#38BDF8', pat:'solid',
+              squad:[['نویر',1,86,1],['لایمر',27,84],['اوپامکانو',2,86],['تاه',4,87],['دیویس',19,86],['کیمیش',6,89],['پاولوویچ',45,85],['موسیالا',10,91],['اولیسه',17,88],['لوئیس دیاز',14,87],['هری کین',9,91]],
+              bench:[['کیم مین‌جائه',3,85],['گنابری',7,84],['استانیشیچ',44,83],['بیشوف',8,81]] },
+            { id:'psg', cat:'europe', name:'پاریسن ژرمن', c1:'#004170', c2:'#DA291C', numC:'#FFFFFF', gkC:'#22C55E', pat:'vertical',
+              squad:[['شوالیه',30,86],['حکیمی',2,88],['مارکینیوش',5,87,1],['پاچو',51,85],['نونو مندز',25,87],['ویتینیا',17,89],['ژوائو نوس',87,86],['فابیان رویز',8,86],['دمبله',10,89],['فران تورس',9,85],['کوارا',7,89]],
+              bench:[['دزیره دوئه',14,84],['زئیر امری',33,85],['زابارنی',6,84],['هرناندز',21,84]] },
+            { id:'inter', cat:'europe', name:'اینتر میلان', c1:'#010E80', c2:'#0B0F17', numC:'#FFFFFF', gkC:'#FACC15', pat:'vertical',
+              squad:[['مارتینز',1,84],['پاوار',28,85],['آکانجی',25,86],['باستونی',95,89],['آگوستو',30,83],['بارلا',23,89],['چالهان',20,88],['فراتسی',16,84],['دیمارکو',32,87],['تورام',9,87],['لائوتارو',10,90,1]],
+              bench:[['استونز',6,85],['زیلینسکی',7,84],['بیسک',31,83],['مخیتاریان',22,83]] },
+            { id:'milan', cat:'europe', name:'آث میلان', c1:'#FB090B', c2:'#0B0F17', numC:'#FFFFFF', gkC:'#F59E0B', pat:'vertical',
+              squad:[['مانیان',16,88,1],['سالماکرز',56,82],['توموری',23,85],['پاولوویچ',31,83],['استوپینیان',2,83],['ریچی',4,84],['مودریچ',14,85],['ربیو',12,84],['پولیسیچ',11,87],['انکونکو',18,85],['خیمنز',7,85]],
+              bench:[['راموس',9,84],['لافتوس چیک',8,82],['گابیا',46,82],['کاماردا',73,78]] },
+            { id:'juventus', cat:'europe', name:'یوونتوس', c1:'#F8FAFC', c2:'#0F172A', numC:'#F59E0B', gkC:'#10B981', pat:'vertical',
+              squad:[['دی گرگوریو',29,85],['کالولو',15,84],['برمر',3,88],['گاتی',4,83],['کامبیاسو',27,85],['لوکاتلی',5,84,1],['تورام',19,84],['کوپماینرز',8,85],['کونسیسائو',7,84],['یلدیز',10,86],['ولاهوویچ',9,86]],
+              bench:[['مک‌کنی',16,82],['نیکو گونزالس',11,83],['پرین',1,82],['کابال',32,80]] },
+            { id:'manutd', cat:'europe', name:'منچستریونایتد', c1:'#DA291C', c2:'#111827', numC:'#FFFFFF', gkC:'#22C55E', pat:'solid',
+              squad:[['لامنس',1,83],['دالوت',2,84],['دلیخت',4,86],['لیساندرو',6,86],['دورگو',13,82],['بالبا',20,84],['ماینو',37,85],['برونو',8,88,1],['امبومو',19,86],['کونیا',10,86],['ششکو',30,86]],
+              bench:[['رشفورد',9,84],['آماد دیالو',16,84],['اوگارته',25,84],['لنی یورو',15,83]] },
+            { id:'chelsea', cat:'europe', name:'چلسی', c1:'#034694', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#FACC15', pat:'solid',
+              squad:[['مارتینز',1,89],['ریس جیمز',24,86,1],['فوفانا',3,84],['کلويل',6,85],['هاتو',21,84],['کایسدو',25,88],['لاویا',45,83],['کول پالمر',10,90],['استوائو',41,84],['پدرو نتو',7,85],['ژوائو پدرو',9,85]],
+              bench:[['راجرز',17,84],['گیتنز',11,84],['گوستو',27,84],['سانچز',13,82]] },
+
+            // --- ملی (۶ تیم) ---
+            { id:'iran', cat:'national', name:'ایران', c1:'#F8FAFC', c2:'#DC2626', numC:'#DC2626', gkC:'#10B981', pat:'solid',
+              squad:[['بیرانوند',1,83],['اسماعیلی‌فر',23,80],['کنعانی',13,81],['شجاع',4,81],['محمدی',5,79],['عزت‌اللهی',6,80],['قدوس',14,80],['جهانبخش',7,79],['قایدی',10,83],['محبی',21,81],['طارمی',9,84,1]],
+              bench:[['نیازمند',12,82],['علیپور',19,80],['حسین‌زاده',11,82],['آزمون',20,83]] },
+            { id:'argentina', cat:'national', name:'آرژانتین', c1:'#75AADB', c2:'#FFFFFF', numC:'#0F172A', gkC:'#22C55E', pat:'vertical',
+              squad:[['مارتینز',23,89],['مولینا',26,83],['رومرو',13,88],['لیساندرو',25,86],['تاگلیافیکو',3,83],['دی‌پائول',7,86],['انزو',24,86],['مک‌آلیستر',20,88],['مسی',10,90,1],['آلوارز',9,89],['لائوتارو',22,90]],
+              bench:[['رولی',12,82],['اوتامندی',19,82],['گارناچو',17,84],['پاردس',5,82]] },
+            { id:'france', cat:'national', name:'فرانسه', c1:'#002395', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#FACC15', pat:'solid',
+              squad:[['مانیان',16,88],['کونده',5,87],['سالیبا',17,90],['کوناته',15,87],['تئو',22,87],['شوامنی',8,86],['کاماوینگا',6,86],['دمبله',7,89],['اولیسه',11,88],['بارکولا',20,87],['امباپه',10,93,1]],
+              bench:[['شوالیه',1,86],['اوپامکانو',4,86],['زئیر امری',18,85],['تورام',9,87]] },
+            { id:'spain', cat:'national', name:'اسپانیا', c1:'#AA151B', c2:'#F1BF00', numC:'#F1BF00', gkC:'#38BDF8', pat:'solid',
+              squad:[['سیمون',23,86],['کارواخال',2,86],['کوبارسی',5,86],['لو نورمان',3,85],['کوکوریا',24,85],['رودری',16,92,1],['پدری',20,90],['رویز',8,86],['یامال',19,91],['ویلیامز',17,87],['اولمو',10,86]],
+              bench:[['رایا',1,87],['زوبیمندی',18,86],['گاوی',9,86],['فران تورس',7,85]] },
+            { id:'england', cat:'national', name:'انگلیس', c1:'#F8FAFC', c2:'#1E3A8A', numC:'#1E3A8A', gkC:'#10B981', pat:'solid',
+              squad:[['پیکفورد',1,85],['آرنولد',2,88],['استونز',5,85],['گهی',6,86],['اسکلی',3,82],['رایس',4,89],['بلینگام',10,91],['ساکا',7,90],['پالمر',20,90],['فودن',11,89],['هری کین',9,91,1]],
+              bench:[['ریس جیمز',12,86],['ماینو',18,85],['گوردون',17,85],['ازه',14,86]] },
+            { id:'brazil', cat:'national', name:'برزیل', c1:'#FFDF00', c2:'#009C3B', numC:'#009C3B', gkC:'#38BDF8', pat:'solid',
+              squad:[['آلیسون',1,89],['وندرسون',2,83],['میلیتائو',3,87],['گابریل',14,89],['آرانا',6,81],['گیمارش',5,87,1],['پاکتا',8,84],['رافینیا',11,89],['رودریگو',10,87],['وینیسیوس',7,92],['اندریک',9,84]],
+              bench:[['مارکینیوش',4,87],['استوائو',20,84],['کونیا',21,86],['ژوائو پدرو',19,85]] }
+        ];
+
+        const PITCH_THEMES = {
+            emerald:   { bg1: '#0F6A42', bg2: '#147D4F', line: 'rgba(255,255,255,0.88)' },
+            night:     { bg1: '#091E19', bg2: '#0D2922', line: 'rgba(167,243,208,0.58)' },
+            slate:     { bg1: '#111827', bg2: '#172033', line: 'rgba(148,163,184,0.52)' },
+            blueprint: { bg1: '#0B2545', bg2: '#10315C', line: 'rgba(125,211,252,0.78)' }
+        };
+
+        const BADGES = [
+            { id: 'captain', icon: 'C', label: 'کاپیتان' },
+            { id: 'goal',    icon: '⚽', label: 'گل' },
+            { id: 'assist',  icon: '👟', label: 'پاس گل' },
+            { id: 'yellow',  icon: '🟨', label: 'کارت زرد' },
+            { id: 'red',     icon: '🟥', label: 'کارت قرمز' },
+            { id: 'motm',    icon: '⭐', label: 'بهترین بازیکن' },
+            { id: 'injury',  icon: '➕', label: 'مصدوم' }
+        ];
+
+        const TOOL_LABELS = {
+            move: 'جابه‌جایی', pass: 'پاس مستقیم', curved: 'پاس کات‌دار', run: 'حرکت بدون توپ',
+            dribble: 'مسیر دریبل', zone: 'منطقه پرس', polygon: 'مثلث پاس (۳ کلیک)',
+            text: 'متن روی زمین', freehand: 'قلم آزاد', eraser: 'پاک‌کن تکی'
+        };
+
+        const SHEET_TITLES = {
+            team: 'تیم و ترکیب', draw: 'ابزار رسم تاکتیک', analysis: 'آنالیز و اندازه مهره‌ها',
+            playbook: 'انیمیشن و ضبط ویدیو', kit: 'استودیوی کیت و نیمکت'
+        };
+
+        /* ============================================================================
+           ۳. وضعیت مرکزی و تاریخچه Undo/Redo
+           ============================================================================ */
+        const STORAGE_KEY = 'tactiq_pro_native_v1';
+
+        let state = {
+            gameMode: 11,
+            tokenScale: 1.25,
+            pitchTheme: 'emerald',
+            pitchView: 'full', // 'full' | 'attacking' | 'defending'
+            showAway: false,
+            home: { presetId:'persepolis', name:'پرسپولیس', formation:'4-3-3', c1:'#DC2626', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#F59E0B', pat:'solid', players:[], bench:[] },
+            away: { presetId:'esteghlal',  name:'استقلال',  formation:'4-3-3', c1:'#1D4ED8', c2:'#FFFFFF', numC:'#FFFFFF', gkC:'#10B981', pat:'solid', players:[], bench:[] },
+            ball: { x: 0.50, y: 0.50 },
+            drawings: [],
+            analysis: {
+                halfSpaces: false, zones18: false, offsideLine: false,
+                offsideMode: 'auto', offsideY: 0.28,
+                visionCones: false, spotlightMode: false, autoPassLinks: false
+            },
+            display: { showNames: true, showOVR: true, showBall: true },
+            keyframes: [],
+            activeFrameIdx: 0
+        };
+
+        let historyStack = [];
+        let historyIndex = -1;
+
+        function pushHistory() {
+            const snap = JSON.stringify({
+                home: state.home, away: state.away, ball: state.ball,
+                drawings: state.drawings, offsideY: state.analysis.offsideY
+            });
+            if (historyIndex >= 0 && historyStack[historyIndex] === snap) return;
+            historyStack = historyStack.slice(0, historyIndex + 1);
+            historyStack.push(snap);
+            if (historyStack.length > 35) historyStack.shift();
+            historyIndex = historyStack.length - 1;
+            updateUndoRedoUI();
+        }
+
+        function undo() {
+            if (historyIndex <= 0) return;
+            stopAnimation();
+            historyIndex--;
+            restoreHistorySnap(historyStack[historyIndex]);
+        }
+
+        function redo() {
+            if (historyIndex >= historyStack.length - 1) return;
+            stopAnimation();
+            historyIndex++;
+            restoreHistorySnap(historyStack[historyIndex]);
+        }
+
+        function restoreHistorySnap(jsonStr) {
+            const d = JSON.parse(jsonStr);
+            state.home = d.home; state.away = d.away; state.ball = d.ball;
+            state.drawings = d.drawings; state.analysis.offsideY = d.offsideY;
+            saveCurrentToActiveFrame();
+            updateUndoRedoUI();
+            updateStatsStrip();
+            renderBench();
+            renderCanvas();
+        }
+
+        function updateUndoRedoUI() {
+            document.getElementById('btnUndo').disabled = historyIndex <= 0;
+            document.getElementById('btnRedo').disabled = historyIndex >= historyStack.length - 1;
+        }
+
+        /* ============================================================================
+           ۴. متغیرهای UI، شیت نیتیو، رسم و انیمیشن
+           ============================================================================ */
+        let activeSheet = null;
+        let activeTeamCat = 'iran';
+        let kitEditTeam = 'home';
+        let drawTool = 'move';
+        let drawColor = '#FACC15';
+        let drawWidth = 4;
+
+        let pendingSwapBenchIdx = null;
+        let polygonPoints = [];
+        let pendingTextNorm = null;
+        let editorTarget = null;
+        let editorBadges = [];
+
+        let dragTarget = null;
+        let activeStroke = null;
+
+        let isPlaying = false;
+        let animLoop = false;
+        let animSpeed = 1;
+        let animRafId = null;
+        let animRenderOverride = null;
+        let isRecording = false;
+
+        const canvas = document.getElementById('pitchCanvas');
+        const ctx = canvas.getContext('2d');
+
+        /* ============================================================================
+           ۵. کنترل پنل کشویی نیتیو (Bottom Sheet) و Toast
+           ============================================================================ */
+        function toggleSheet(name) {
+            if (activeSheet === name) {
+                closeSheet();
+                return;
+            }
+            activeSheet = name;
+            document.querySelectorAll('.sheet-pane').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`sheet-${name}`).classList.remove('hidden');
+            document.getElementById('sheetTitle').textContent = SHEET_TITLES[name] || '';
+            document.getElementById('bottomSheet').classList.add('is-open');
+            document.getElementById('sheetBackdrop').classList.add('is-open');
+            syncDockActiveUI();
+        }
+
+        function closeSheet() {
+            activeSheet = null;
+            document.getElementById('bottomSheet').classList.remove('is-open');
+            document.getElementById('sheetBackdrop').classList.remove('is-open');
+            syncDockActiveUI();
+        }
+
+        function dismissSheetBackdrop(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            closeSheet();
+        }
+
+        function syncDockActiveUI() {
+            document.querySelectorAll('.dock-btn').forEach(b => {
+                const on = b.dataset.dock === activeSheet;
+                b.classList.toggle('text-emerald-400', on);
+                b.classList.toggle('bg-emerald-500/12', on);
+                b.classList.toggle('text-slate-400', !on);
+            });
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toastPill');
+            document.getElementById('toastText').textContent = msg;
+            box.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.remove('show'), 2200);
+        }
+
+        function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+        function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
+        function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+        /* ============================================================================
+           ۶. محاسبه دقیق کادر زمین داخل بوم تمام‌صفحه (Zero Stretch / Zero Offset)
+           ============================================================================ */
+        function getPitchRect(W, H) {
+            // زمین با نسبت استاندارد 3:4 در مرکز صفحه فیت می‌شود
+            const marginX = W * 0.03;
+            const marginY = H * 0.025;
+            const availW = W - marginX * 2;
+            const availH = H - marginY * 2;
+            const targetAspect = 0.72; // عرض به ارتفاع
+
+            let pw, ph;
+            if (availW / availH > targetAspect) {
+                ph = availH;
+                pw = ph * targetAspect;
+            } else {
+                pw = availW;
+                ph = pw / targetAspect;
+            }
+            const px = (W - pw) / 2;
+            const py = (H - ph) / 2;
+            return { x: px, y: py, w: pw, h: ph };
+        }
+
+        function getPitchInnerBounds(pr) {
+            const padX = pr.w * 0.045;
+            const padY = pr.h * 0.04;
+            return { x: pr.x + padX, y: pr.y + padY, w: pr.w - padX * 2, h: pr.h - padY * 2 };
+        }
+
+        function normToCanvas(nx, ny, b) {
+            let vy = ny;
+            if (state.pitchView === 'attacking') vy = ny / 0.55;
+            else if (state.pitchView === 'defending') vy = (ny - 0.45) / 0.55;
+            return { x: b.x + nx * b.w, y: b.y + vy * b.h };
+        }
+
+        function canvasToNorm(cx, cy, b) {
+            const nx = clamp((cx - b.x) / b.w, 0.03, 0.97);
+            const vy = (cy - b.y) / b.h;
+            let ny = vy;
+            if (state.pitchView === 'attacking') ny = vy * 0.55;
+            else if (state.pitchView === 'defending') ny = 0.45 + vy * 0.55;
+            return { x: nx, y: clamp(ny, 0.03, 0.97) };
+        }
+
+        function setTokenScale(val) {
+            state.tokenScale = parseFloat(val) || 1.25;
+            document.getElementById('tokenScaleVal').textContent = state.tokenScale.toFixed(2) + 'x';
+            renderCanvas();
+        }
+
+        /* ============================================================================
+           ۷. تیم‌ها، سیستم‌ها و ضربات ایستگاهی
+           ============================================================================ */
+        function buildTeamPlayers(presetId, formationKey, isAway) {
+            const preset = TEAMS_DB.find(t => t.id === presetId) || TEAMS_DB[0];
+            const modeForms = FORMATIONS[state.gameMode];
+            const fKey = modeForms[formationKey] ? formationKey : Object.keys(modeForms)[0];
+            const coords = modeForms[fKey];
+
+            return coords.map((c, idx) => {
+                const src = preset.squad[idx] || [`بازیکن ${idx + 1}`, idx + 1, 78, 0];
+                return {
+                    name: src[0], num: src[1], ovr: src[2] || 79, pos: c[0],
+                    x: isAway ? (1 - c[1]) : c[1],
+                    y: isAway ? (1 - c[2]) : c[2],
+                    angle: isAway ? 90 : 270,
+                    spotlight: false,
+                    badges: src[3] ? ['captain'] : []
+                };
+            });
+        }
+
+        function applyPresetTeam(presetId, target = 'home', recordHist = true) {
+            const preset = TEAMS_DB.find(t => t.id === presetId);
+            if (!preset) return;
+            const tObj = state[target];
+            tObj.presetId = preset.id;
+            tObj.name = preset.name;
+            tObj.c1 = preset.c1; tObj.c2 = preset.c2; tObj.numC = preset.numC;
+            tObj.gkC = preset.gkC || '#F59E0B'; tObj.pat = preset.pat;
+            tObj.players = buildTeamPlayers(preset.id, tObj.formation, target === 'away');
+            tObj.bench = preset.bench.map(b => ({ name: b[0], num: b[1], ovr: b[2] }));
+
+            resetKeyframes();
+            if (recordHist) pushHistory();
+            updateHudAndSetupUI();
+            updateStatsStrip();
+            renderBench();
+            syncKitUI();
+            renderCanvas();
+            if (recordHist) showToast(`ترکیب «${preset.name}» بارگذاری شد`);
+        }
+
+        function setGameMode(mode) {
+            stopAnimation();
+            state.gameMode = mode;
+            const defForm = Object.keys(FORMATIONS[mode])[0];
+            state.home.formation = defForm;
+            state.away.formation = defForm;
+            state.home.players = buildTeamPlayers(state.home.presetId, defForm, false);
+            state.away.players = buildTeamPlayers(state.away.presetId, defForm, true);
+            state.ball = { x: 0.5, y: 0.5 };
+            resetKeyframes();
+            pushHistory();
+            updateHudAndSetupUI();
+            updateStatsStrip();
+            renderCanvas();
+            showToast(`حالت ${mode} نفره فعال شد`);
+        }
+
+        function applyFormation(fKey, target = 'home') {
+            const coords = FORMATIONS[state.gameMode][fKey];
+            if (!coords) return;
+            const isAway = target === 'away';
+            state[target].formation = fKey;
+            state[target].players.forEach((p, idx) => {
+                if (coords[idx]) {
+                    p.pos = coords[idx][0];
+                    p.x = isAway ? (1 - coords[idx][1]) : coords[idx][1];
+                    p.y = isAway ? (1 - coords[idx][2]) : coords[idx][2];
+                }
+            });
+            saveCurrentToActiveFrame();
+            pushHistory();
+            updateHudAndSetupUI();
+            updateStatsStrip();
+            renderCanvas();
+        }
+
+        function cyclePitchView() {
+            const views = ['full', 'attacking', 'defending'];
+            const labels = { full: 'نمای کل زمین', attacking: 'نیمه تهاجمی', defending: 'نیمه دفاعی' };
+            const next = views[(views.indexOf(state.pitchView) + 1) % views.length];
+            state.pitchView = next;
+            document.getElementById('btnViewToggle').textContent = next === 'full' ? '⊞' : (next === 'attacking' ? '▲' : '▼');
+            renderCanvas();
+            showToast(labels[next]);
+        }
+
+        function applySetPiece(type) {
+            stopAnimation();
+            const h = state.home.players;
+            const a = state.away.players;
+            if (type === 'kickoff') {
+                applyFormation(state.home.formation, 'home');
+                if (state.showAway) applyFormation(state.away.formation, 'away');
+                state.ball = { x: 0.50, y: 0.50 };
+            } else if (type === 'corner_att') {
+                state.ball = { x: 0.96, y: 0.04 };
+                const spots = [[0.50,0.88],[0.93,0.07],[0.50,0.18],[0.60,0.15],[0.40,0.15],[0.50,0.10],[0.70,0.23],[0.32,0.24],[0.50,0.34],[0.63,0.48],[0.37,0.48]];
+                h.forEach((p,i) => { if (spots[i]) { p.x = spots[i][0]; p.y = spots[i][1]; } });
+            } else if (type === 'corner_def') {
+                state.ball = { x: 0.96, y: 0.96 };
+                const spots = [[0.50,0.93],[0.43,0.89],[0.57,0.89],[0.50,0.85],[0.64,0.85],[0.36,0.85],[0.46,0.80],[0.55,0.80],[0.78,0.84],[0.50,0.67],[0.50,0.54]];
+                h.forEach((p,i) => { if (spots[i]) { p.x = spots[i][0]; p.y = spots[i][1]; } });
+            } else if (type === 'fk_direct') {
+                state.ball = { x: 0.56, y: 0.27 };
+                const spots = [[0.50,0.88],[0.59,0.31],[0.52,0.30],[0.41,0.20],[0.50,0.19],[0.63,0.20],[0.33,0.25],[0.71,0.25],[0.48,0.40],[0.64,0.52],[0.36,0.52]];
+                h.forEach((p,i) => { if (spots[i]) { p.x = spots[i][0]; p.y = spots[i][1]; } });
+            } else if (type === 'fk_wide') {
+                state.ball = { x: 0.85, y: 0.24 };
+                const spots = [[0.50,0.88],[0.87,0.27],[0.45,0.15],[0.55,0.15],[0.36,0.18],[0.64,0.18],[0.50,0.22],[0.72,0.30],[0.45,0.36],[0.60,0.48],[0.38,0.48]];
+                h.forEach((p,i) => { if (spots[i]) { p.x = spots[i][0]; p.y = spots[i][1]; } });
+            } else if (type === 'goal_kick') {
+                state.ball = { x: 0.50, y: 0.90 };
+                const spots = [[0.50,0.92],[0.70,0.84],[0.30,0.84],[0.86,0.69],[0.14,0.69],[0.50,0.73],[0.65,0.57],[0.35,0.57],[0.80,0.37],[0.50,0.33],[0.20,0.37]];
+                h.forEach((p,i) => { if (spots[i]) { p.x = spots[i][0]; p.y = spots[i][1]; } });
+            }
+            saveCurrentToActiveFrame();
+            pushHistory();
+            renderCanvas();
+            closeSheet();
+            showToast('چیدمان ضربه ایستگاهی اعمال شد');
+        }
+
+        function updateStatsStrip() {
+            const pls = state.home.players;
+            if (!pls.length) return;
+            const att = [], mid = [], def = [];
+            pls.forEach((p, idx) => {
+                if (idx === 0 || p.y >= 0.68) def.push(p.ovr);
+                else if (p.y >= 0.38) mid.push(p.ovr);
+                else att.push(p.ovr);
+            });
+            const avg = a => a.length ? Math.round(a.reduce((s, v) => s + v, 0) / a.length) : 80;
+            const ovr = Math.round(pls.reduce((s, p) => s + p.ovr, 0) / pls.length);
+            document.getElementById('statAtt').textContent = avg(att);
+            document.getElementById('statMid').textContent = avg(mid);
+            document.getElementById('statDef').textContent = avg(def);
+            document.getElementById('statOvr').textContent = ovr;
+            document.getElementById('hudOvr').textContent = ovr;
+        }
+
+        /* ============================================================================
+           ۸. موتور انیمیشن فریم‌به‌فریم + ضبط ویدیو
+           ============================================================================ */
+        function snapFrame() {
+            return {
+                mode: state.gameMode,
+                home: state.home.players.map(p => ({ x: p.x, y: p.y })),
+                away: state.away.players.map(p => ({ x: p.x, y: p.y })),
+                ball: { x: state.ball.x, y: state.ball.y }
+            };
+        }
+
+        function resetKeyframes() {
+            state.keyframes = [snapFrame()];
+            state.activeFrameIdx = 0;
+            renderKeyframesUI();
+        }
+
+        function saveCurrentToActiveFrame() {
+            if (!state.keyframes.length || state.keyframes[0].mode !== state.gameMode) {
+                resetKeyframes();
+                return;
+            }
+            state.keyframes[state.activeFrameIdx] = snapFrame();
+        }
+
+        function selectKeyframe(idx) {
+            if (isPlaying) stopAnimation();
+            const kf = state.keyframes[idx];
+            if (!kf || kf.mode !== state.gameMode) return;
+            state.activeFrameIdx = idx;
+            state.home.players.forEach((p, i) => { if (kf.home[i]) { p.x = kf.home[i].x; p.y = kf.home[i].y; } });
+            state.away.players.forEach((p, i) => { if (kf.away[i]) { p.x = kf.away[i].x; p.y = kf.away[i].y; } });
+            state.ball = { x: kf.ball.x, y: kf.ball.y };
+            renderKeyframesUI();
+            renderCanvas();
+        }
+
+        function addKeyframe() {
+            if (isPlaying) stopAnimation();
+            saveCurrentToActiveFrame();
+            state.keyframes.push(snapFrame());
+            state.activeFrameIdx = state.keyframes.length - 1;
+            renderKeyframesUI();
+            showToast(`فریم ${state.activeFrameIdx + 1} اضافه شد`);
+        }
+
+        function duplicateKeyframe() {
+            if (isPlaying) stopAnimation();
+            saveCurrentToActiveFrame();
+            state.keyframes.splice(state.activeFrameIdx + 1, 0, deepCopy(state.keyframes[state.activeFrameIdx]));
+            state.activeFrameIdx++;
+            renderKeyframesUI();
+        }
+
+        function deleteKeyframe() {
+            if (isPlaying) stopAnimation();
+            if (state.keyframes.length <= 1) { showToast('حداقل ۱ فریم لازم است'); return; }
+            state.keyframes.splice(state.activeFrameIdx, 1);
+            state.activeFrameIdx = Math.max(0, state.activeFrameIdx - 1);
+            selectKeyframe(state.activeFrameIdx);
+        }
+
+        function stepKeyframe(delta) {
+            selectKeyframe(clamp(state.activeFrameIdx + delta, 0, state.keyframes.length - 1));
+        }
+
+        function renderKeyframesUI() {
+            document.getElementById('frameCounter').textContent = `فریم ${state.activeFrameIdx + 1} از ${state.keyframes.length}`;
+            document.getElementById('keyframesList').innerHTML = state.keyframes.map((_, idx) => {
+                const on = idx === state.activeFrameIdx;
+                return `<button type="button" onclick="selectKeyframe(${idx})"
+                    class="tap-fx shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${
+                        on ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-oled border-white/10 text-slate-400'
+                    }">فریم ${idx + 1}</button>`;
+            }).join('');
+        }
+
+        function setAnimSpeed(spd) {
+            animSpeed = spd;
+            document.querySelectorAll('.spd-btn').forEach(b => {
+                const on = parseFloat(b.dataset.spd) === spd;
+                b.classList.toggle('bg-emerald-500', on);
+                b.classList.toggle('text-oled', on);
+                b.classList.toggle('text-slate-400', !on);
+            });
+        }
+
+        function toggleLoop() {
+            animLoop = !animLoop;
+            const b = document.getElementById('btnLoopAnim');
+            b.classList.toggle('bg-emerald-500/20', animLoop);
+            b.classList.toggle('border-emerald-400', animLoop);
+            b.classList.toggle('text-emerald-300', animLoop);
+            b.classList.toggle('bg-oled', !animLoop);
+            b.classList.toggle('border-white/10', !animLoop);
+            b.classList.toggle('text-slate-400', !animLoop);
+        }
+
+        function togglePlayAnimation() {
+            if (isPlaying) stopAnimation();
+            else startAnimation();
+        }
+
+        function startAnimation(onFinished = null) {
+            if (state.keyframes.length < 2) {
+                showToast('حداقل ۲ فریم بسازید');
+                if (onFinished) onFinished();
+                return;
+            }
+            saveCurrentToActiveFrame();
+            isPlaying = true;
+            document.getElementById('pbPlayBtn').textContent = '⏸ توقف';
+            if (!onFinished && window.innerWidth < 960) closeSheet();
+
+            const segMs = 1150 / animSpeed;
+            const totalSegs = state.keyframes.length - 1;
+            const totalMs = segMs * totalSegs;
+            let startTs = performance.now();
+
+            function tick(now) {
+                if (!isPlaying) return;
+                let elapsed = now - startTs;
+                if (elapsed >= totalMs) {
+                    if (animLoop && !onFinished) { startTs = now; elapsed = 0; }
+                    else {
+                        animRenderOverride = null;
+                        selectKeyframe(state.keyframes.length - 1);
+                        stopAnimation();
+                        if (onFinished) onFinished();
+                        return;
+                    }
+                }
+                const sIdx = Math.min(totalSegs - 1, Math.floor(elapsed / segMs));
+                const t = easeInOutCubic((elapsed - sIdx * segMs) / segMs);
+                const fA = state.keyframes[sIdx], fB = state.keyframes[sIdx + 1];
+
+                animRenderOverride = {
+                    home: fA.home.map((p, i) => ({ x: p.x + ((fB.home[i]?.x ?? p.x) - p.x) * t, y: p.y + ((fB.home[i]?.y ?? p.y) - p.y) * t })),
+                    away: fA.away.map((p, i) => ({ x: p.x + ((fB.away[i]?.x ?? p.x) - p.x) * t, y: p.y + ((fB.away[i]?.y ?? p.y) - p.y) * t })),
+                    ball: { x: fA.ball.x + (fB.ball.x - fA.ball.x) * t, y: fA.ball.y + (fB.ball.y - fA.ball.y) * t }
+                };
+                renderCanvas();
+                animRafId = requestAnimationFrame(tick);
+            }
+            animRafId = requestAnimationFrame(tick);
+        }
+
+        function stopAnimation() {
+            isPlaying = false;
+            animRenderOverride = null;
+            if (animRafId) cancelAnimationFrame(animRafId);
+            document.getElementById('pbPlayBtn').textContent = '▶ پخش انیمیشن';
+            renderCanvas();
+        }
+
+        function recordVideoExport() {
+            if (state.keyframes.length < 2) { showToast('ابتدا حداقل ۲ فریم بسازید'); return; }
+            if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+                showToast('مرورگر شما از ضبط ویدیو پشتیبانی نمی‌کند؛ استوری‌بورد PNG ساخته شد 🖼️');
+                exportStoryboardPNG();
+                return;
+            }
+            if (isRecording) return;
+
+            const mime = [
+                'video/mp4;codecs=avc1',
+                'video/mp4',
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm'
+            ].find(m => {
+                try { return MediaRecorder.isTypeSupported(m); } catch { return false; }
+            });
+            if (!mime) {
+                showToast('فرمت ویدیویی سازگار یافت نشد؛ استوری‌بورد PNG ساخته شد 🖼️');
+                exportStoryboardPNG();
+                return;
+            }
+            const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+
+            try {
+                closeSheet();
+                const stream = canvas.captureStream(30);
+                const rec = new MediaRecorder(stream, { mimeType: mime });
+                const chunks = [];
+                rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+                rec.onstop = () => {
+                    isRecording = false;
+                    document.getElementById('recBadge').classList.add('hidden');
+                    const blob = new Blob(chunks, { type: mime });
+                    if (!chunks.length || blob.size === 0) {
+                        showToast('ضبط ویدیو در این مرورگر خالی بود؛ استوری‌بورد PNG ساخته شد 🖼️');
+                        exportStoryboardPNG();
+                        return;
+                    }
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url; a.download = `tactiq-pro-${Date.now()}.${ext}`;
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                    showToast(`ویدیوی ${ext.toUpperCase()} ذخیره شد 🎥`);
+                };
+                isRecording = true;
+                document.getElementById('recBadge').classList.remove('hidden');
+                rec.start();
+                startAnimation(() => { if (rec.state === 'recording') rec.stop(); });
+            } catch {
+                isRecording = false;
+                document.getElementById('recBadge').classList.add('hidden');
+                showToast('مرورگر اجازه ضبط ویدیو نداد؛ استوری‌بورد PNG ساخته شد 🖼️');
+                exportStoryboardPNG();
+            }
+        }
+
+        async function exportStoryboardPNG() {
+            saveCurrentToActiveFrame();
+            const frames = state.keyframes.length ? state.keyframes : [snapFrame()];
+            try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch {}
+
+            const count = frames.length;
+            const cols = count <= 2 ? count : (count <= 4 ? 2 : 3);
+            const rows = Math.ceil(count / cols);
+            const cellW = 540, cellH = 740, gap = 28, headH = 110, footH = 60;
+            const W = cols * cellW + (cols + 1) * gap;
+            const H = headH + rows * cellH + (rows + 1) * gap + footH;
+
+            const out = document.createElement('canvas');
+            out.width = W; out.height = H;
+            const c = out.getContext('2d');
+
+            c.fillStyle = '#07090D';
+            c.fillRect(0, 0, W, H);
+
+            c.direction = 'rtl'; c.textAlign = 'right';
+            c.fillStyle = '#FFFFFF';
+            c.font = '900 36px Vazirmatn, sans-serif';
+            c.fillText(`استوری‌بورد تاکتیکی ${state.home.name} (${state.home.formation})`, W - gap, 58);
+            c.fillStyle = '#94A3B8';
+            c.font = '700 18px Vazirmatn, sans-serif';
+            c.fillText(`تعداد مراحل: ${count} فریم  •  TACTIQ PRO`, W - gap, 92);
+
+            const prevOverride = animRenderOverride;
+            frames.forEach((kf, idx) => {
+                const col = idx % cols;
+                const row = Math.floor(idx / cols);
+                const ox = gap + col * (cellW + gap);
+                const oy = headH + gap + row * (cellH + gap);
+
+                animRenderOverride = kf;
+                drawPitchContent(c, ox, oy, cellW, cellH, 20);
+                c.strokeStyle = 'rgba(255,255,255,0.16)';
+                c.lineWidth = 3;
+                roundRect(c, ox, oy, cellW, cellH, 20);
+                c.stroke();
+
+                c.fillStyle = 'rgba(7,9,13,0.88)';
+                roundRect(c, ox + 14, oy + 14, 92, 32, 10);
+                c.fill();
+                c.fillStyle = '#10B981';
+                c.font = '900 16px Vazirmatn, sans-serif';
+                c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText(`فریم ${idx + 1}`, ox + 60, oy + 31);
+            });
+            animRenderOverride = prevOverride;
+
+            const wm = document.getElementById('expWatermark').value.trim() || '@TACTIQ_PRO';
+            c.direction = 'ltr'; c.textAlign = 'center';
+            c.fillStyle = '#10B981';
+            c.font = '800 20px Vazirmatn, sans-serif';
+            c.fillText(`${wm}  •  TACTIQ PRO`, W / 2, H - 24);
+
+            const a = document.createElement('a');
+            a.download = `tactiq-storyboard-${Date.now()}.png`;
+            a.href = out.toDataURL('image/png');
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            showToast('استوری‌بورد فریم‌ها (PNG) ذخیره شد 🖼️');
+        }
+
+        /* ============================================================================
+           ۹. موتور رندر High-DPI Canvas (پایدار در برابر باز شدن کیبورد گوشی)
+           ============================================================================ */
+        let stableStageHeight = 0;
+
+        function isTextInputFocused() {
+            const el = document.activeElement;
+            return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            // جلوگیری از مچاله شدن زمین هنگام باز شدن کیبورد مجازی موبایل
+            if (isTextInputFocused() && stableStageHeight > 0 && rect.height < stableStageHeight * 0.82) {
+                return;
+            }
+            stableStageHeight = Math.max(stableStageHeight, rect.height);
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const tw = Math.round(rect.width * dpr);
+            const th = Math.round(rect.height * dpr);
+            if (canvas.width !== tw || canvas.height !== th) {
+                canvas.width = tw;
+                canvas.height = th;
+            }
+            renderCanvas();
+        }
+
+        function roundRect(c, x, y, w, h, r) {
+            c.beginPath();
+            c.moveTo(x + r, y);
+            c.lineTo(x + w - r, y);
+            c.quadraticCurveTo(x + w, y, x + w, y + r);
+            c.lineTo(x + w, y + h - r);
+            c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            c.lineTo(x + r, y + h);
+            c.quadraticCurveTo(x, y + h, x, y + h - r);
+            c.lineTo(x, y + r);
+            c.quadraticCurveTo(x, y, x + r, y);
+            c.closePath();
+        }
+
+        function traceJerseyPath(c, cx, cy, r) {
+            const w = r * 1.16, h = r * 1.12;
+            c.beginPath();
+            c.moveTo(cx - w * 0.36, cy - h * 0.88);
+            c.quadraticCurveTo(cx, cy - h * 0.60, cx + w * 0.36, cy - h * 0.88);
+            c.lineTo(cx + w * 0.74, cy - h * 0.74);
+            c.lineTo(cx + w * 1.15, cy - h * 0.20);
+            c.lineTo(cx + w * 0.85, cy + h * 0.14);
+            c.lineTo(cx + w * 0.65, cy - h * 0.05);
+            c.lineTo(cx + w * 0.65, cy + h * 0.90);
+            c.lineTo(cx - w * 0.65, cy + h * 0.90);
+            c.lineTo(cx - w * 0.65, cy - h * 0.05);
+            c.lineTo(cx - w * 0.85, cy + h * 0.14);
+            c.lineTo(cx - w * 1.15, cy - h * 0.20);
+            c.lineTo(cx - w * 0.74, cy - h * 0.74);
+            c.closePath();
+        }
+
+        function getEntityNormPos(team, idx) {
+            if (animRenderOverride) {
+                const arr = team === 'home' ? animRenderOverride.home : animRenderOverride.away;
+                if (arr[idx]) return arr[idx];
+            }
+            const p = state[team].players[idx];
+            return p ? { x: p.x, y: p.y } : { x: 0.5, y: 0.5 };
+        }
+
+        function getEffectiveOffsideY() {
+            if (state.analysis.offsideMode === 'auto' && state.showAway) {
+                const defs = state.away.players.slice(1).map((_, i) => getEntityNormPos('away', i + 1).y);
+                if (defs.length) return Math.min(...defs);
+            }
+            return state.analysis.offsideY;
+        }
+
+        function drawPitchContent(c, ox, oy, W, H, clipRadius = 0) {
+            const theme = PITCH_THEMES[state.pitchTheme] || PITCH_THEMES.emerald;
+            const scale = W / 560;
+            const b = getPitchInnerBounds({ x: ox, y: oy, w: W, h: H });
+
+            c.save();
+            if (clipRadius > 0) { roundRect(c, ox, oy, W, H, clipRadius); c.clip(); }
+            else { c.beginPath(); c.rect(ox, oy, W, H); c.clip(); }
+
+            // ۱. چمن راه‌راه + ویگنت
+            const stripes = 10, sh = H / stripes;
+            for (let i = 0; i < stripes; i++) {
+                c.fillStyle = i % 2 === 0 ? theme.bg1 : theme.bg2;
+                c.fillRect(ox, oy + i * sh, W, sh + 1);
+            }
+            const vig = c.createRadialGradient(ox + W / 2, oy + H / 2, W * 0.25, ox + W / 2, oy + H / 2, W * 0.85);
+            vig.addColorStop(0, 'rgba(0,0,0,0)');
+            vig.addColorStop(1, 'rgba(0,0,0,0.32)');
+            c.fillStyle = vig;
+            c.fillRect(ox, oy, W, H);
+
+            // ۲. نیم‌فضاهای ۵ کاناله
+            if (state.analysis.halfSpaces) {
+                const cw = b.w / 5;
+                const names = ['چپ', 'نیم‌فضا', 'مرکز', 'نیم‌فضا', 'راست'];
+                for (let i = 0; i < 5; i++) {
+                    if (i === 1 || i === 3) {
+                        c.fillStyle = 'rgba(16, 185, 129, 0.14)';
+                        c.fillRect(b.x + i * cw, b.y, cw, b.h);
+                    }
+                    if (i > 0) {
+                        c.strokeStyle = 'rgba(255,255,255,0.22)';
+                        c.setLineDash([6 * scale, 6 * scale]);
+                        c.lineWidth = 1.2 * scale;
+                        c.beginPath(); c.moveTo(b.x + i * cw, b.y); c.lineTo(b.x + i * cw, b.y + b.h); c.stroke();
+                        c.setLineDash([]);
+                    }
+                    c.fillStyle = 'rgba(255,255,255,0.65)';
+                    c.font = `700 ${10 * scale}px Vazirmatn, sans-serif`;
+                    c.textAlign = 'center';
+                    c.fillText(names[i], b.x + i * cw + cw / 2, b.y + 15 * scale);
+                }
+            }
+
+            // ۳. شبکه ۱۸ منطقه
+            if (state.analysis.zones18) {
+                const cols = 3, rows = 6, cw = b.w / cols, rh = b.h / rows;
+                c.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+                c.lineWidth = 1.2 * scale;
+                c.setLineDash([4 * scale, 4 * scale]);
+                for (let r = 0; r < rows; r++) {
+                    for (let col = 0; col < cols; col++) {
+                        c.strokeRect(b.x + col * cw, b.y + r * rh, cw, rh);
+                        c.fillStyle = 'rgba(245, 158, 11, 0.55)';
+                        c.font = `800 ${12 * scale}px Vazirmatn, sans-serif`;
+                        c.textAlign = 'center';
+                        c.fillText(String(r * cols + col + 1), b.x + col * cw + cw / 2, b.y + r * rh + rh / 2 + 4 * scale);
+                    }
+                }
+                c.setLineDash([]);
+            }
+
+            // ۴. خط‌کشی استاندارد زمین
+            c.strokeStyle = theme.line;
+            c.fillStyle = theme.line;
+            c.lineWidth = 2.2 * scale;
+            c.strokeRect(b.x, b.y, b.w, b.h);
+
+            if (state.pitchView === 'full') {
+                c.beginPath(); c.moveTo(b.x, b.y + b.h / 2); c.lineTo(b.x + b.w, b.y + b.h / 2); c.stroke();
+                c.beginPath(); c.arc(b.x + b.w / 2, b.y + b.h / 2, b.w * 0.13, 0, Math.PI * 2); c.stroke();
+                c.beginPath(); c.arc(b.x + b.w / 2, b.y + b.h / 2, 3 * scale, 0, Math.PI * 2); c.fill();
+                c.strokeRect(b.x + b.w * 0.21, b.y, b.w * 0.58, b.h * 0.155);
+                c.strokeRect(b.x + b.w * 0.36, b.y, b.w * 0.28, b.h * 0.055);
+                c.strokeRect(b.x + b.w * 0.21, b.y + b.h * 0.845, b.w * 0.58, b.h * 0.155);
+                c.strokeRect(b.x + b.w * 0.36, b.y + b.h * 0.945, b.w * 0.28, b.h * 0.055);
+                c.strokeRect(b.x + b.w * 0.43, b.y - 7 * scale, b.w * 0.14, 7 * scale);
+                c.strokeRect(b.x + b.w * 0.43, b.y + b.h, b.w * 0.14, 7 * scale);
+            } else if (state.pitchView === 'attacking') {
+                c.strokeRect(b.x + b.w * 0.18, b.y, b.w * 0.64, b.h * 0.28);
+                c.strokeRect(b.x + b.w * 0.34, b.y, b.w * 0.32, b.h * 0.10);
+                c.beginPath(); c.arc(b.x + b.w / 2, b.y + b.h * 0.20, 3 * scale, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.arc(b.x + b.w / 2, b.y + b.h, b.w * 0.20, Math.PI, 0); c.stroke();
+                c.strokeRect(b.x + b.w * 0.41, b.y - 8 * scale, b.w * 0.18, 8 * scale);
+            } else {
+                c.strokeRect(b.x + b.w * 0.18, b.y + b.h * 0.72, b.w * 0.64, b.h * 0.28);
+                c.strokeRect(b.x + b.w * 0.34, b.y + b.h * 0.90, b.w * 0.32, b.h * 0.10);
+                c.beginPath(); c.arc(b.x + b.w / 2, b.y + b.h * 0.80, 3 * scale, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.arc(b.x + b.w / 2, b.y, b.w * 0.20, 0, Math.PI); c.stroke();
+                c.strokeRect(b.x + b.w * 0.41, b.y + b.h, b.w * 0.18, 8 * scale);
+            }
+
+            // ۵. شبکه ارتباطی خطوط
+            if (state.analysis.autoPassLinks) {
+                const pts = state.home.players.slice(1).map((_, i) => normToCanvas(getEntityNormPos('home', i + 1).x, getEntityNormPos('home', i + 1).y, b));
+                c.save();
+                c.strokeStyle = 'rgba(16, 185, 129, 0.36)';
+                c.lineWidth = 1.8 * scale;
+                for (let i = 0; i < pts.length; i++) {
+                    for (let j = i + 1; j < pts.length; j++) {
+                        if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < b.w * 0.38) {
+                            c.beginPath(); c.moveTo(pts[i].x, pts[i].y); c.lineTo(pts[j].x, pts[j].y); c.stroke();
+                        }
+                    }
+                }
+                c.restore();
+            }
+
+            // ۶. نقاشی‌ها
+            const allDraws = activeStroke ? [...state.drawings, activeStroke] : state.drawings;
+            allDraws.forEach(d => drawTacticalObject(c, d, b, scale));
+
+            if (polygonPoints.length >= 1) {
+                c.save();
+                c.strokeStyle = drawColor; c.fillStyle = drawColor; c.lineWidth = 2.5 * scale;
+                c.beginPath();
+                polygonPoints.forEach((pt, idx) => {
+                    const p = normToCanvas(pt.x, pt.y, b);
+                    if (idx === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+                });
+                c.stroke();
+                polygonPoints.forEach(pt => {
+                    const p = normToCanvas(pt.x, pt.y, b);
+                    c.beginPath(); c.arc(p.x, p.y, 5 * scale, 0, Math.PI * 2); c.fill();
+                });
+                c.restore();
+            }
+
+            // ۷. خط آفساید هوشمند
+            const effOffY = getEffectiveOffsideY();
+            if (state.analysis.offsideLine) {
+                const op = normToCanvas(0.5, effOffY, b);
+                if (op.y >= b.y && op.y <= b.y + b.h) {
+                    c.save();
+                    c.strokeStyle = '#EF4444'; c.lineWidth = 2.8 * scale;
+                    c.setLineDash([10 * scale, 6 * scale]);
+                    c.shadowColor = '#EF4444'; c.shadowBlur = 10 * scale;
+                    c.beginPath(); c.moveTo(b.x, op.y); c.lineTo(b.x + b.w, op.y); c.stroke();
+                    c.setLineDash([]);
+                    c.fillStyle = '#EF4444';
+                    roundRect(c, b.x + 6 * scale, op.y - 10 * scale, 70 * scale, 20 * scale, 6 * scale);
+                    c.fill();
+                    c.fillStyle = '#FFFFFF';
+                    c.font = `800 ${10 * scale}px Vazirmatn, sans-serif`;
+                    c.textAlign = 'center'; c.textBaseline = 'middle';
+                    c.fillText('خط آفساید', b.x + 41 * scale, op.y + 0.5 * scale);
+                    c.restore();
+                }
+            }
+
+            // ۸. نورپردازی تمرکز (Spotlight)
+            if (state.analysis.spotlightMode) {
+                c.save();
+                c.fillStyle = 'rgba(5, 8, 16, 0.62)';
+                c.fillRect(ox, oy, W, H);
+                ['home', 'away'].forEach(tk => {
+                    if (tk === 'away' && !state.showAway) return;
+                    state[tk].players.forEach((p, idx) => {
+                        if (!p.spotlight) return;
+                        const pos = normToCanvas(getEntityNormPos(tk, idx).x, getEntityNormPos(tk, idx).y, b);
+                        const g = c.createRadialGradient(pos.x, pos.y, 12 * scale, pos.x, pos.y, 70 * scale);
+                        g.addColorStop(0, 'rgba(255,255,255,0.38)');
+                        g.addColorStop(1, 'rgba(255,255,255,0)');
+                        c.fillStyle = g;
+                        c.beginPath(); c.arc(pos.x, pos.y, 70 * scale, 0, Math.PI * 2); c.fill();
+                    });
+                });
+                c.restore();
+            }
+
+            // ۹. مهره‌های پیراهنی درشت و واضح
+            const baseR = W * 0.038 * state.tokenScale;
+
+            const renderTeam = (tk) => {
+                const tObj = state[tk];
+                tObj.players.forEach((p, idx) => {
+                    const nPos = getEntityNormPos(tk, idx);
+                    const pt = normToCanvas(nPos.x, nPos.y, b);
+                    if (pt.y < oy - 40 * scale || pt.y > oy + H + 40 * scale) return;
+
+                    const r = baseR;
+                    const isGK = idx === 0;
+                    const isOffside = state.analysis.offsideLine && tk === 'home' && !isGK && nPos.y < effOffY && nPos.y < 0.5;
+
+                    if (state.analysis.visionCones) {
+                        const rad = (p.angle * Math.PI) / 180;
+                        c.save();
+                        const vg = c.createRadialGradient(pt.x, pt.y, r * 0.4, pt.x, pt.y, r * 2.8);
+                        vg.addColorStop(0, 'rgba(34, 211, 238, 0.38)');
+                        vg.addColorStop(1, 'rgba(34, 211, 238, 0)');
+                        c.fillStyle = vg;
+                        c.beginPath(); c.moveTo(pt.x, pt.y);
+                        c.arc(pt.x, pt.y, r * 2.8, rad - 0.5, rad + 0.5);
+                        c.closePath(); c.fill();
+                        c.restore();
+                    }
+
+                    if (isOffside) {
+                        c.save();
+                        c.strokeStyle = '#EF4444'; c.lineWidth = 3.5 * scale;
+                        c.beginPath(); c.arc(pt.x, pt.y, r * 1.28, 0, Math.PI * 2); c.stroke();
+                        c.restore();
+                    }
+
+                    c.save();
+                    c.shadowColor = 'rgba(0,0,0,0.58)';
+                    c.shadowBlur = 11 * scale;
+                    c.shadowOffsetY = 4 * scale;
+                    traceJerseyPath(c, pt.x, pt.y, r);
+                    c.fillStyle = isGK ? (tObj.gkC || '#F59E0B') : tObj.c1;
+                    c.fill();
+                    c.restore();
+
+                    if (!isGK && tObj.pat !== 'solid') {
+                        c.save();
+                        traceJerseyPath(c, pt.x, pt.y, r);
+                        c.clip();
+                        c.fillStyle = tObj.c2;
+                        if (tObj.pat === 'vertical') {
+                            for (let s = -r * 1.2; s < r * 1.2; s += r * 0.52) c.fillRect(pt.x + s, pt.y - r * 1.2, r * 0.25, r * 2.4);
+                        } else if (tObj.pat === 'horizontal') {
+                            for (let s = -r * 1.1; s < r * 1.1; s += r * 0.52) c.fillRect(pt.x - r * 1.3, pt.y + s, r * 2.6, r * 0.25);
+                        } else if (tObj.pat === 'halves') {
+                            c.fillRect(pt.x, pt.y - r * 1.2, r * 1.3, r * 2.4);
+                        } else if (tObj.pat === 'sash') {
+                            c.translate(pt.x, pt.y); c.rotate(-Math.PI / 4);
+                            c.fillRect(-r * 1.5, -r * 0.26, r * 3.0, r * 0.52);
+                        } else if (tObj.pat === 'sleeves') {
+                            c.fillRect(pt.x - r * 1.4, pt.y - r * 1.2, r * 0.72, r * 2.4);
+                            c.fillRect(pt.x + r * 0.68, pt.y - r * 1.2, r * 0.72, r * 2.4);
+                        }
+                        c.restore();
+                    }
+
+                    c.save();
+                    traceJerseyPath(c, pt.x, pt.y, r);
+                    c.strokeStyle = isGK ? '#07090D' : 'rgba(255,255,255,0.85)';
+                    c.lineWidth = 1.8 * scale;
+                    c.stroke();
+                    c.restore();
+
+                    // شماره درشت روی پیراهن
+                    c.save();
+                    c.fillStyle = isGK ? '#07090D' : tObj.numC;
+                    c.font = `900 ${Math.round(r * 0.84)}px Vazirmatn, sans-serif`;
+                    c.textAlign = 'center'; c.textBaseline = 'middle';
+                    c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 3 * scale;
+                    c.fillText(String(p.num), pt.x, pt.y + r * 0.12);
+                    c.restore();
+
+                    if (p.badges.includes('captain')) {
+                        const cr = Math.max(7.5 * scale, r * 0.30);
+                        c.fillStyle = '#F59E0B';
+                        c.beginPath(); c.arc(pt.x + r * 0.88, pt.y - r * 0.68, cr, 0, Math.PI * 2); c.fill();
+                        c.fillStyle = '#07090D';
+                        c.font = `900 ${Math.round(cr * 1.25)}px Vazirmatn, sans-serif`;
+                        c.textAlign = 'center'; c.textBaseline = 'middle';
+                        c.fillText('C', pt.x + r * 0.88, pt.y - r * 0.65);
+                    }
+
+                    if (state.display.showOVR) {
+                        const bw = r * 0.90, bh = r * 0.54;
+                        c.fillStyle = '#07090D';
+                        roundRect(c, pt.x - r * 1.24, pt.y - r * 0.94, bw, bh, 4 * scale);
+                        c.fill();
+                        c.strokeStyle = '#10B981'; c.lineWidth = 1.2 * scale; c.stroke();
+                        c.fillStyle = '#34D399';
+                        c.font = `800 ${Math.round(bh * 0.72)}px Vazirmatn, sans-serif`;
+                        c.textAlign = 'center'; c.textBaseline = 'middle';
+                        c.fillText(String(p.ovr), pt.x - r * 1.24 + bw / 2, pt.y - r * 0.94 + bh / 2 + 0.5 * scale);
+                    }
+
+                    const otherBadges = p.badges.filter(x => x !== 'captain');
+                    if (otherBadges.length) {
+                        const txt = otherBadges.map(id => (BADGES.find(bg => bg.id === id) || {}).icon || '').join('');
+                        c.font = `${Math.round(r * 0.52)}px sans-serif`;
+                        c.textAlign = 'center';
+                        c.fillText(txt, pt.x, pt.y - r * 1.15);
+                    }
+
+                    if (state.display.showNames || isOffside) {
+                        const label = isOffside ? `${p.name} • OFFSIDE` : p.name;
+                        const fontSize = Math.max(11 * scale, r * 0.47);
+                        c.font = `800 ${fontSize}px Vazirmatn, sans-serif`;
+                        const tw = c.measureText(label).width;
+                        const pw = Math.max(r * 2.2, tw + 15 * scale);
+                        const ph = fontSize + 7 * scale;
+                        const py = pt.y + r * 1.06;
+
+                        c.fillStyle = isOffside ? 'rgba(220, 38, 38, 0.95)' : 'rgba(7, 9, 13, 0.92)';
+                        roundRect(c, pt.x - pw / 2, py, pw, ph, 6 * scale);
+                        c.fill();
+                        c.strokeStyle = isOffside ? '#FCA5A5' : 'rgba(255,255,255,0.16)';
+                        c.lineWidth = 1 * scale; c.stroke();
+
+                        c.fillStyle = '#FFFFFF';
+                        c.textAlign = 'center'; c.textBaseline = 'middle';
+                        c.fillText(label, pt.x, py + ph / 2 + 0.5 * scale);
+                    }
+                });
+            };
+
+            if (state.showAway) renderTeam('away');
+            renderTeam('home');
+
+            if (state.display.showBall) {
+                const bn = animRenderOverride ? animRenderOverride.ball : state.ball;
+                const bp = normToCanvas(bn.x, bn.y, b);
+                c.save();
+                c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8 * scale;
+                c.font = `${Math.round(23 * scale)}px sans-serif`;
+                c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText('⚽', bp.x, bp.y);
+                c.restore();
+            }
+
+            c.restore();
+        }
+
+        function drawTacticalObject(c, d, b, scale) {
+            c.save();
+            c.strokeStyle = d.color; c.fillStyle = d.color;
+            c.lineWidth = (d.width || 4) * scale;
+            c.lineCap = 'round'; c.lineJoin = 'round';
+
+            if (d.type === 'pass' || d.type === 'run' || d.type === 'curved' || d.type === 'dribble') {
+                const p1 = normToCanvas(d.x1, d.y1, b);
+                const p2 = normToCanvas(d.x2, d.y2, b);
+                let endAng = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+
+                if (d.type === 'run') {
+                    c.setLineDash([10 * scale, 7 * scale]);
+                    c.beginPath(); c.moveTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.stroke();
+                    c.setLineDash([]);
+                } else if (d.type === 'curved') {
+                    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+                    const cpx = mx - (p2.y - p1.y) * 0.28, cpy = my + (p2.x - p1.x) * 0.28;
+                    c.beginPath(); c.moveTo(p1.x, p1.y); c.quadraticCurveTo(cpx, cpy, p2.x, p2.y); c.stroke();
+                    endAng = Math.atan2(p2.y - cpy, p2.x - cpx);
+                } else if (d.type === 'dribble') {
+                    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                    const steps = Math.max(4, Math.floor(dist / (12 * scale)));
+                    const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                    c.beginPath(); c.moveTo(p1.x, p1.y);
+                    for (let i = 1; i <= steps; i++) {
+                        const frac = i / steps;
+                        const bx = p1.x + (p2.x - p1.x) * frac, by = p1.y + (p2.y - p1.y) * frac;
+                        const side = (i % 2 === 0 ? 1 : -1) * (i === steps ? 0 : 6 * scale);
+                        c.lineTo(bx - Math.sin(ang) * side, by + Math.cos(ang) * side);
+                    }
+                    c.stroke();
+                } else {
+                    c.beginPath(); c.moveTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.stroke();
+                }
+
+                const head = 13 * scale;
+                c.beginPath(); c.moveTo(p2.x, p2.y);
+                c.lineTo(p2.x - head * Math.cos(endAng - 0.45), p2.y - head * Math.sin(endAng - 0.45));
+                c.lineTo(p2.x - head * Math.cos(endAng + 0.45), p2.y - head * Math.sin(endAng + 0.45));
+                c.closePath(); c.fill();
+            } else if (d.type === 'zone') {
+                const p1 = normToCanvas(d.x1, d.y1, b), p2 = normToCanvas(d.x2, d.y2, b);
+                const r = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                c.globalAlpha = 0.22; c.beginPath(); c.arc(p1.x, p1.y, r, 0, Math.PI * 2); c.fill();
+                c.globalAlpha = 1; c.setLineDash([8 * scale, 6 * scale]); c.lineWidth = 2.4 * scale; c.stroke();
+            } else if (d.type === 'polygon' && d.points.length >= 3) {
+                c.beginPath();
+                d.points.forEach((pt, i) => {
+                    const p = normToCanvas(pt.x, pt.y, b);
+                    if (i === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+                });
+                c.closePath();
+                c.globalAlpha = 0.22; c.fill();
+                c.globalAlpha = 1; c.setLineDash([6 * scale, 4 * scale]); c.lineWidth = 2.2 * scale; c.stroke();
+            } else if (d.type === 'freehand' && d.points.length > 1) {
+                c.beginPath();
+                d.points.forEach((pt, i) => {
+                    const p = normToCanvas(pt.x, pt.y, b);
+                    if (i === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+                });
+                c.stroke();
+            } else if (d.type === 'text' && d.text) {
+                const p = normToCanvas(d.x1, d.y1, b);
+                c.font = `800 ${13 * scale}px Vazirmatn, sans-serif`;
+                const tw = c.measureText(d.text).width;
+                c.fillStyle = 'rgba(7, 9, 13, 0.9)';
+                roundRect(c, p.x - tw / 2 - 10 * scale, p.y - 13 * scale, tw + 20 * scale, 26 * scale, 8 * scale);
+                c.fill();
+                c.strokeStyle = d.color; c.lineWidth = 1.5 * scale; c.stroke();
+                c.fillStyle = d.color; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText(d.text, p.x, p.y + 1 * scale);
+            }
+            c.restore();
+        }
+
+        function renderCanvas() {
+            if (!canvas.width || !canvas.height) return;
+            const W = canvas.width, H = canvas.height;
+            ctx.fillStyle = '#07090D';
+            ctx.fillRect(0, 0, W, H);
+
+            // هاله ملایم استادیومی پشت زمین
+            const amb = ctx.createRadialGradient(W / 2, H / 2, W * 0.1, W / 2, H / 2, W * 0.7);
+            amb.addColorStop(0, 'rgba(16, 185, 129, 0.08)');
+            amb.addColorStop(1, 'rgba(7, 9, 13, 0)');
+            ctx.fillStyle = amb;
+            ctx.fillRect(0, 0, W, H);
+
+            const pr = getPitchRect(W, H);
+            const radius = Math.round(pr.w * 0.036);
+            drawPitchContent(ctx, pr.x, pr.y, pr.w, pr.h, radius);
+
+            // کادر ظریف دور زمین
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.lineWidth = Math.max(1.5, pr.w * 0.003);
+            roundRect(ctx, pr.x, pr.y, pr.w, pr.h, radius);
+            ctx.stroke();
+        }
+
+        /* ============================================================================
+           ۱۰. Pointer Events با دقت ۱۰۰٪ و جداسازی Tap (<6px) از Drag
+           ============================================================================ */
+        function getPointerCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const sx = canvas.width / rect.width;
+            const sy = canvas.height / rect.height;
+            return {
+                cx: (e.clientX - rect.left) * sx,
+                cy: (e.clientY - rect.top) * sy,
+                clientX: e.clientX,
+                clientY: e.clientY
+            };
+        }
+
+        function hitTest(cx, cy, pr, b) {
+            const hitR = pr.w * 0.05 * state.tokenScale;
+
+            if (state.display.showBall) {
+                const bp = normToCanvas(state.ball.x, state.ball.y, b);
+                if (Math.hypot(cx - bp.x, cy - bp.y) < 24 * (pr.w / 560)) return { kind: 'ball' };
+            }
+            for (let i = state.home.players.length - 1; i >= 0; i--) {
+                const pt = normToCanvas(state.home.players[i].x, state.home.players[i].y, b);
+                if (Math.hypot(cx - pt.x, cy - pt.y) < hitR) return { kind: 'player', team: 'home', idx: i };
+            }
+            if (state.showAway) {
+                for (let i = state.away.players.length - 1; i >= 0; i--) {
+                    const pt = normToCanvas(state.away.players[i].x, state.away.players[i].y, b);
+                    if (Math.hypot(cx - pt.x, cy - pt.y) < hitR) return { kind: 'player', team: 'away', idx: i };
+                }
+            }
+            if (state.analysis.offsideLine && state.analysis.offsideMode === 'manual') {
+                const op = normToCanvas(0.5, state.analysis.offsideY, b);
+                if (Math.abs(cy - op.y) < 18 * (pr.w / 560)) return { kind: 'offside' };
+            }
+            return null;
+        }
+
+        function eraseDrawingAt(cx, cy, pr, b) {
+            const tol = 26 * (pr.w / 560);
+            for (let i = state.drawings.length - 1; i >= 0; i--) {
+                const d = state.drawings[i];
+                let hit = false;
+                if (d.type === 'text') {
+                    const p = normToCanvas(d.x1, d.y1, b);
+                    hit = Math.hypot(cx - p.x, cy - p.y) < tol * 2;
+                } else if (d.type === 'freehand' || d.type === 'polygon') {
+                    hit = d.points.some(pt => {
+                        const p = normToCanvas(pt.x, pt.y, b);
+                        return Math.hypot(cx - p.x, cy - p.y) < tol;
+                    });
+                } else {
+                    const p1 = normToCanvas(d.x1, d.y1, b), p2 = normToCanvas(d.x2, d.y2, b);
+                    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+                    hit = Math.hypot(cx - p1.x, cy - p1.y) < tol || Math.hypot(cx - p2.x, cy - p2.y) < tol || Math.hypot(cx - mx, cy - my) < tol;
+                }
+                if (hit) {
+                    state.drawings.splice(i, 1);
+                    pushHistory();
+                    renderCanvas();
+                    showToast('شیء حذف شد');
+                    return;
+                }
+            }
+        }
+
+        canvas.addEventListener('pointerdown', e => {
+            if (isPlaying) return;
+            // گارد اضافه: اگر پنل موبایل باز است، لمس زمین نادیده گرفته شود
+            if (activeSheet && window.innerWidth < 960) return;
+
+            e.preventDefault();
+            try { canvas.setPointerCapture(e.pointerId); } catch {}
+            const { cx, cy, clientX, clientY } = getPointerCoords(e);
+            const pr = getPitchRect(canvas.width, canvas.height);
+            const b = getPitchInnerBounds(pr);
+            const norm = canvasToNorm(cx, cy, b);
+
+            if (drawTool === 'eraser') { eraseDrawingAt(cx, cy, pr, b); return; }
+            if (drawTool === 'text') {
+                pendingTextNorm = norm;
+                document.getElementById('inpPitchText').value = '';
+                document.getElementById('textModal').classList.add('is-open');
+                setTimeout(() => document.getElementById('inpPitchText').focus(), 100);
+                return;
+            }
+            if (drawTool === 'polygon') {
+                polygonPoints.push(norm);
+                if (polygonPoints.length === 3) {
+                    state.drawings.push({ id: Date.now(), type: 'polygon', color: drawColor, width: drawWidth, points: [...polygonPoints] });
+                    polygonPoints = [];
+                    pushHistory();
+                    showToast('مثلث پاس رسم شد △');
+                }
+                renderCanvas();
+                return;
+            }
+            if (drawTool === 'move') {
+                const hit = hitTest(cx, cy, pr, b);
+                if (hit) dragTarget = { ...hit, startPx: clientX, startPy: clientY, moved: false };
+                return;
+            }
+
+            if (drawTool === 'freehand') {
+                activeStroke = { id: Date.now(), type: 'freehand', color: drawColor, width: drawWidth, points: [norm] };
+            } else {
+                activeStroke = { id: Date.now(), type: drawTool, color: drawColor, width: drawWidth, x1: norm.x, y1: norm.y, x2: norm.x, y2: norm.y };
+            }
+            renderCanvas();
+        });
+
+        canvas.addEventListener('pointermove', e => {
+            if (!dragTarget && !activeStroke) return;
+            e.preventDefault();
+            const { cx, cy, clientX, clientY } = getPointerCoords(e);
+            const pr = getPitchRect(canvas.width, canvas.height);
+            const b = getPitchInnerBounds(pr);
+            const norm = canvasToNorm(cx, cy, b);
+
+            if (dragTarget) {
+                if (Math.hypot(clientX - dragTarget.startPx, clientY - dragTarget.startPy) >= 7) {
+                    dragTarget.moved = true;
+                }
+                if (dragTarget.moved) {
+                    if (dragTarget.kind === 'player') {
+                        state[dragTarget.team].players[dragTarget.idx].x = norm.x;
+                        state[dragTarget.team].players[dragTarget.idx].y = norm.y;
+                    } else if (dragTarget.kind === 'ball') {
+                        state.ball.x = norm.x; state.ball.y = norm.y;
+                    } else if (dragTarget.kind === 'offside') {
+                        state.analysis.offsideY = norm.y;
+                    }
+                    renderCanvas();
+                }
+            } else if (activeStroke) {
+                if (activeStroke.type === 'freehand') {
+                    const last = activeStroke.points[activeStroke.points.length - 1];
+                    if (Math.hypot(norm.x - last.x, norm.y - last.y) > 0.008) activeStroke.points.push(norm);
+                } else {
+                    activeStroke.x2 = norm.x; activeStroke.y2 = norm.y;
+                }
+                renderCanvas();
+            }
+        });
+
+        function handlePointerEnd() {
+            if (dragTarget) {
+                const dt = dragTarget;
+                dragTarget = null;
+                if (!dt.moved && dt.kind === 'player') {
+                    if (pendingSwapBenchIdx !== null && dt.team === 'home') {
+                        performBenchSwap(pendingSwapBenchIdx, dt.idx);
+                    } else {
+                        openPlayerModal(dt.team, dt.idx);
+                    }
+                } else if (dt.moved) {
+                    saveCurrentToActiveFrame();
+                    pushHistory();
+                    updateStatsStrip();
+                }
+            } else if (activeStroke) {
+                const ok = activeStroke.type === 'freehand'
+                    ? activeStroke.points.length > 2
+                    : Math.hypot(activeStroke.x2 - activeStroke.x1, activeStroke.y2 - activeStroke.y1) > 0.025;
+                if (ok) {
+                    state.drawings.push(activeStroke);
+                    pushHistory();
+                }
+                activeStroke = null;
+                renderCanvas();
+            }
+        }
+
+        canvas.addEventListener('pointerup', handlePointerEnd);
+        canvas.addEventListener('pointercancel', handlePointerEnd);
+
+        /* ============================================================================
+           ۱۱. ابزارها، تیم‌ها، کیت و نیمکت
+           ============================================================================ */
+        function setTeamCat(cat) {
+            activeTeamCat = cat;
+            document.querySelectorAll('.tcat-btn').forEach(b => {
+                const on = b.dataset.tcat === cat;
+                b.classList.toggle('bg-emerald-500', on);
+                b.classList.toggle('text-oled', on);
+                b.classList.toggle('bg-oled', !on);
+                b.classList.toggle('text-slate-400', !on);
+            });
+            const list = TEAMS_DB.filter(t => t.cat === cat);
+            document.getElementById('homeTeamsGrid').innerHTML = list.map(t => {
+                const active = state.home.presetId === t.id;
+                return `<button type="button" onclick="applyPresetTeam('${t.id}', 'home')"
+                    class="tap-fx flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                        active ? 'bg-emerald-500/15 border-emerald-400 text-emerald-300' : 'bg-oled border-white/[0.08] text-slate-200'
+                    }">
+                    <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background:${t.c1}"></span>
+                    <span class="truncate">${t.name}</span>
+                </button>`;
+            }).join('');
+        }
+
+        function updateHudAndSetupUI() {
+            document.getElementById('hudTeamName').textContent = state.home.name;
+            document.getElementById('hudFormation').textContent = state.home.formation;
+            document.getElementById('hudTeamDot').style.background = state.home.c1;
+
+            document.querySelectorAll('.gmode-btn').forEach(b => {
+                const on = parseInt(b.dataset.gmode, 10) === state.gameMode;
+                b.classList.toggle('bg-emerald-500', on);
+                b.classList.toggle('text-oled', on);
+                b.classList.toggle('text-slate-400', !on);
+            });
+
+            const forms = Object.keys(FORMATIONS[state.gameMode]);
+            document.getElementById('homeFormationsGrid').innerHTML = forms.map(f => {
+                const on = state.home.formation === f;
+                return `<button type="button" onclick="applyFormation('${f}', 'home')"
+                    class="tap-fx py-1.5 rounded-xl text-[10px] font-black border cursor-pointer ${
+                        on ? 'bg-emerald-500 text-oled border-transparent' : 'bg-oled text-slate-300 border-white/[0.08]'
+                    }">${f}</button>`;
+            }).join('');
+
+            const selT = document.getElementById('selAwayTeam');
+            if (!selT.options.length) {
+                selT.innerHTML = TEAMS_DB.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            }
+            selT.value = state.away.presetId;
+            const selF = document.getElementById('selAwayFormation');
+            selF.innerHTML = forms.map(f => `<option value="${f}">${f}</option>`).join('');
+            selF.value = state.away.formation;
+
+            setTeamCat(activeTeamCat);
+        }
+
+        function toggleAwayTeam(show) {
+            state.showAway = show;
+            document.getElementById('awayControls').classList.toggle('hidden', !show);
+            renderCanvas();
+        }
+
+        function setPitchTheme(t) {
+            state.pitchTheme = t;
+            document.querySelectorAll('.ptheme-btn').forEach(b => {
+                const on = b.dataset.ptheme === t;
+                b.classList.toggle('bg-emerald-500/15', on);
+                b.classList.toggle('border-emerald-400', on);
+                b.classList.toggle('text-emerald-300', on);
+                b.classList.toggle('bg-oled', !on);
+                b.classList.toggle('border-white/[0.08]', !on);
+                b.classList.toggle('text-slate-300', !on);
+            });
+            renderCanvas();
+        }
+
+        function pickDrawTool(tool) {
+            setDrawTool(tool);
+            if (tool !== 'move' && window.innerWidth < 960) closeSheet();
+        }
+
+        function setDrawTool(tool) {
+            drawTool = tool;
+            polygonPoints = [];
+            document.querySelectorAll('.dtool-btn').forEach(b => {
+                const on = b.dataset.dtool === tool;
+                b.classList.toggle('bg-emerald-500/20', on);
+                b.classList.toggle('border-emerald-400', on);
+                b.classList.toggle('text-emerald-300', on);
+                b.classList.toggle('bg-oled', !on);
+                b.classList.toggle('border-white/[0.08]', !on);
+                b.classList.toggle('text-slate-300', !on);
+            });
+
+            const pill = document.getElementById('drawFloatingPill');
+            if (tool !== 'move') {
+                document.getElementById('drawPillLabel').textContent = TOOL_LABELS[tool] || tool;
+                pill.classList.remove('hidden');
+            } else {
+                pill.classList.add('hidden');
+            }
+            canvas.style.cursor = tool === 'move' ? 'grab' : 'crosshair';
+            renderCanvas();
+        }
+
+        function setDrawColor(hex) {
+            drawColor = hex;
+            document.querySelectorAll('.dcol-btn, .qcol-dot').forEach(b => {
+                const col = b.dataset.dcol || b.dataset.qcol;
+                b.classList.toggle('ring-2', col === hex);
+                b.classList.toggle('ring-white', col === hex);
+            });
+        }
+
+        function setDrawWidth(w) {
+            drawWidth = w;
+            document.querySelectorAll('.dw-btn').forEach(b => {
+                const on = parseFloat(b.dataset.dw) === w;
+                b.classList.toggle('bg-emerald-500/20', on);
+                b.classList.toggle('border-emerald-400', on);
+                b.classList.toggle('text-emerald-300', on);
+                b.classList.toggle('bg-surface', !on);
+                b.classList.toggle('border-white/10', !on);
+                b.classList.toggle('text-slate-400', !on);
+            });
+        }
+
+        function clearAllDrawings() {
+            state.drawings = [];
+            polygonPoints = [];
+            pushHistory();
+            renderCanvas();
+            showToast('تمام نقاشی‌ها پاک شدند');
+        }
+
+        function toggleAnalysis(key, val) {
+            state.analysis[key] = val;
+            renderCanvas();
+        }
+
+        function setOffsideMode(mode) {
+            state.analysis.offsideMode = mode;
+            document.querySelectorAll('.omode-btn').forEach(b => {
+                const on = b.dataset.omode === mode;
+                b.classList.toggle('bg-rose-500/20', on);
+                b.classList.toggle('border-rose-400', on);
+                b.classList.toggle('text-rose-300', on);
+                b.classList.toggle('bg-surface', !on);
+                b.classList.toggle('border-white/10', !on);
+                b.classList.toggle('text-slate-400', !on);
+            });
+            renderCanvas();
+        }
+
+        function setKitEditTeam(tk) { kitEditTeam = tk; syncKitUI(); }
+
+        function syncKitUI() {
+            const t = state[kitEditTeam];
+            document.querySelectorAll('.kteam-btn').forEach(b => {
+                const on = b.dataset.kteam === kitEditTeam;
+                b.classList.toggle('bg-emerald-500', on);
+                b.classList.toggle('text-oled', on);
+                b.classList.toggle('text-slate-400', !on);
+            });
+            document.getElementById('inpKitC1').value = t.c1;
+            document.getElementById('inpKitC2').value = t.c2;
+            document.getElementById('inpKitNum').value = t.numC;
+            document.getElementById('inpKitGK').value = t.gkC || '#F59E0B';
+            document.querySelectorAll('.kpat-btn').forEach(b => {
+                const on = b.dataset.kpat === t.pat;
+                b.classList.toggle('bg-emerald-500/20', on);
+                b.classList.toggle('border-emerald-400', on);
+                b.classList.toggle('text-emerald-300', on);
+                b.classList.toggle('bg-oled', !on);
+                b.classList.toggle('border-white/[0.08]', !on);
+                b.classList.toggle('text-slate-400', !on);
+            });
+        }
+
+        function updateKitDesign() {
+            const t = state[kitEditTeam];
+            t.c1 = document.getElementById('inpKitC1').value;
+            t.c2 = document.getElementById('inpKitC2').value;
+            t.numC = document.getElementById('inpKitNum').value;
+            t.gkC = document.getElementById('inpKitGK').value;
+            if (kitEditTeam === 'home') document.getElementById('hudTeamDot').style.background = t.c1;
+            renderCanvas();
+        }
+
+        function setKitPattern(pat) {
+            state[kitEditTeam].pat = pat;
+            syncKitUI();
+            renderCanvas();
+        }
+
+        function toggleDisplay(key, val) {
+            state.display[key] = val;
+            renderCanvas();
+        }
+
+        function renderBench() {
+            document.getElementById('benchContainer').innerHTML = state.home.bench.map((sub, idx) => {
+                const active = pendingSwapBenchIdx === idx;
+                return `<div onclick="selectBenchForSwap(${idx})"
+                    class="tap-fx flex items-center justify-between rounded-xl px-2.5 py-2 border cursor-pointer ${
+                        active ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-oled border-white/[0.08] text-slate-200'
+                    }">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="w-5 h-5 rounded-full bg-surface text-[10px] font-black flex items-center justify-center shrink-0">${sub.num}</span>
+                        <span class="text-[11px] font-bold truncate">${sub.name}</span>
+                    </div>
+                    <span class="text-[10px] font-black text-emerald-400">${sub.ovr}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function selectBenchForSwap(idx) {
+            if (pendingSwapBenchIdx === idx) { cancelActiveMode(); return; }
+            setDrawTool('move');
+            pendingSwapBenchIdx = idx;
+            document.getElementById('statusPillText').textContent = `برای ورود «${state.home.bench[idx].name}» روی بازیکن داخل زمین بزنید`;
+            document.getElementById('statusPill').classList.remove('hidden');
+            if (window.innerWidth < 960) closeSheet();
+            renderBench();
+        }
+
+        function performBenchSwap(bIdx, pIdx) {
+            const sub = state.home.bench[bIdx];
+            const starter = state.home.players[pIdx];
+            if (!sub || !starter) return;
+            const prev = { name: starter.name, num: starter.num, ovr: starter.ovr };
+            starter.name = sub.name; starter.num = sub.num; starter.ovr = sub.ovr;
+            state.home.bench[bIdx] = prev;
+            cancelActiveMode();
+            pushHistory();
+            updateStatsStrip();
+            renderCanvas();
+            showToast(`تعویض: ${starter.name} ⇄ ${prev.name}`);
+        }
+
+        function cancelActiveMode() {
+            pendingSwapBenchIdx = null;
+            polygonPoints = [];
+            document.getElementById('statusPill').classList.add('hidden');
+            renderBench();
+            renderCanvas();
+        }
+
+        /* ============================================================================
+           ۱۲. مودال ویرایش بازیکن و متن
+           ============================================================================ */
+        function openPlayerModal(team, idx) {
+            editorTarget = { team, idx };
+            const p = state[team].players[idx];
+            editorBadges = [...p.badges];
+
+            document.getElementById('edName').value = p.name;
+            document.getElementById('edNum').value = p.num;
+            document.getElementById('edPos').value = p.pos;
+            document.getElementById('edOvr').value = p.ovr;
+            document.getElementById('edOvrVal').textContent = p.ovr;
+            document.getElementById('edAngle').value = p.angle;
+            document.getElementById('edAngleVal').textContent = p.angle + '°';
+            document.getElementById('edSpotlight').checked = !!p.spotlight;
+
+            const swapWrap = document.getElementById('edQuickSwapWrap');
+            if (team === 'home' && state.home.bench.length) {
+                swapWrap.classList.remove('hidden');
+                document.getElementById('edQuickSwap').innerHTML = `<option value="">⇄ تعویض با نیمکت...</option>` +
+                    state.home.bench.map((s, i) => `<option value="${i}">${s.name} (#${s.num})</option>`).join('');
+            } else {
+                swapWrap.classList.add('hidden');
+            }
+
+            renderEditorBadges();
+            document.getElementById('playerModal').classList.add('is-open');
+        }
+
+        function renderEditorBadges() {
+            document.getElementById('edBadgesGrid').innerHTML = BADGES.map(b => {
+                const on = editorBadges.includes(b.id);
+                return `<button type="button" onclick="toggleEditorBadge('${b.id}')" title="${b.label}"
+                    class="tap-fx py-2 rounded-xl border text-xs font-black cursor-pointer ${
+                        on ? 'bg-emerald-500/20 border-emerald-400 text-white' : 'bg-oled border-white/10 text-slate-400 opacity-65'
+                    }">${b.icon}</button>`;
+            }).join('');
+        }
+
+        function toggleEditorBadge(id) {
+            if (editorBadges.includes(id)) editorBadges = editorBadges.filter(x => x !== id);
+            else editorBadges.push(id);
+            renderEditorBadges();
+        }
+
+        function quickSwapFromModal(bIdxStr) {
+            if (bIdxStr === '' || !editorTarget) return;
+            performBenchSwap(parseInt(bIdxStr, 10), editorTarget.idx);
+            closePlayerModal();
+        }
+
+        function savePlayerEdits() {
+            if (!editorTarget) return;
+            const { team, idx } = editorTarget;
+            const p = state[team].players[idx];
+            if (editorBadges.includes('captain')) {
+                state[team].players.forEach(pl => { pl.badges = pl.badges.filter(x => x !== 'captain'); });
+            }
+            p.name = document.getElementById('edName').value.trim() || p.name;
+            p.num = clamp(parseInt(document.getElementById('edNum').value, 10) || p.num, 1, 99);
+            p.pos = document.getElementById('edPos').value;
+            p.ovr = clamp(parseInt(document.getElementById('edOvr').value, 10) || 80, 50, 99);
+            p.angle = parseInt(document.getElementById('edAngle').value, 10) || 270;
+            p.spotlight = document.getElementById('edSpotlight').checked;
+            p.badges = [...editorBadges];
+
+            pushHistory();
+            updateStatsStrip();
+            renderCanvas();
+            closePlayerModal();
+            showToast('تغییرات ذخیره شد');
+        }
+
+        function closePlayerModal() {
+            document.getElementById('playerModal').classList.remove('is-open');
+            editorTarget = null;
+        }
+
+        function confirmPitchText() {
+            const txt = document.getElementById('inpPitchText').value.trim();
+            if (txt && pendingTextNorm) {
+                state.drawings.push({ id: Date.now(), type: 'text', color: drawColor, width: drawWidth, x1: pendingTextNorm.x, y1: pendingTextNorm.y, text: txt });
+                pushHistory();
+                renderCanvas();
+            }
+            closeTextModal();
+        }
+        function closeTextModal() {
+            document.getElementById('textModal').classList.remove('is-open');
+            pendingTextNorm = null;
+        }
+
+        /* ============================================================================
+           ۱۳. خروجی PNG بدون کشیدگی + LocalStorage + JSON
+           ============================================================================ */
+        function openExportModal() {
+            document.getElementById('saveNameInp').value = `${state.home.name} (${state.home.formation})`;
+            renderSavedList();
+            document.getElementById('exportModal').classList.add('is-open');
+        }
+        function closeExportModal() { document.getElementById('exportModal').classList.remove('is-open'); }
+
+        async function exportPNG(ratio) {
+            try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch {}
+
+            let W = 1080, H = 1920, px = 60, py = 270, pw = 960, ph = 1330;
+            if (ratio === '1:1') { W = 1080; H = 1080; px = 236; py = 140; pw = 608; ph = 844; }
+            else if (ratio === '16:9') { W = 1920; H = 1080; px = 642; py = 95; pw = 636; ph = 883; }
+
+            const out = document.createElement('canvas');
+            out.width = W; out.height = H;
+            const c = out.getContext('2d');
+
+            c.fillStyle = '#07090D';
+            c.fillRect(0, 0, W, H);
+
+            const customTitle = document.getElementById('expTitle').value.trim();
+            const titleText = customTitle || (state.showAway ? `${state.home.name}  ×  ${state.away.name}` : state.home.name);
+            const att = document.getElementById('statAtt').textContent;
+            const mid = document.getElementById('statMid').textContent;
+            const def = document.getElementById('statDef').textContent;
+
+            c.direction = 'rtl'; c.textAlign = 'right';
+            c.fillStyle = '#FFFFFF';
+            c.font = `900 ${ratio === '9:16' ? 52 : 36}px Vazirmatn, sans-serif`;
+            c.fillText(titleText, W - 56, ratio === '9:16' ? 120 : 68);
+
+            c.fillStyle = '#94A3B8';
+            c.font = `700 ${ratio === '9:16' ? 25 : 18}px Vazirmatn, sans-serif`;
+            c.fillText(`سیستم: ${state.home.formation}  •  حمله ${att}  |  هافبک ${mid}  |  دفاع ${def}`, W - 56, ratio === '9:16' ? 172 : 102);
+
+            drawPitchContent(c, px, py, pw, ph, 28);
+            c.strokeStyle = 'rgba(255,255,255,0.16)'; c.lineWidth = 4;
+            roundRect(c, px, py, pw, ph, 28); c.stroke();
+
+            const wm = document.getElementById('expWatermark').value.trim() || '@TACTIQ_PRO';
+            c.direction = 'ltr'; c.textAlign = 'center';
+            c.fillStyle = '#10B981';
+            c.font = `800 ${ratio === '9:16' ? 26 : 20}px Vazirmatn, sans-serif`;
+            c.fillText(`${wm}  •  TACTIQ PRO`, W / 2, H - 36);
+
+            const a = document.createElement('a');
+            a.download = `tactiq-pro-${ratio.replace(':', 'x')}-${Date.now()}.png`;
+            a.href = out.toDataURL('image/png');
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+
+            closeExportModal();
+            showToast(`تصویر ${ratio} ذخیره شد`);
+        }
+
+        function getLocalSaves() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+        }
+
+        function saveTacticLocal() {
+            const title = document.getElementById('saveNameInp').value.trim();
+            if (!title) return;
+            saveCurrentToActiveFrame();
+            const list = getLocalSaves();
+            list.unshift({ id: Date.now(), title, date: new Date().toLocaleDateString('fa-IR'), data: deepCopy(state) });
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 15))); } catch {}
+            renderSavedList();
+            showToast(`«${title}» ذخیره شد`);
+        }
+
+        function loadTacticLocal(id) {
+            const item = getLocalSaves().find(x => x.id === id);
+            if (!item) return;
+            applyFullState(item.data);
+            closeExportModal();
+            showToast(`«${item.title}» بارگذاری شد`);
+        }
+
+        function deleteTacticLocal(id) {
+            const list = getLocalSaves().filter(x => x.id !== id);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+            renderSavedList();
+        }
+
+        function renderSavedList() {
+            const box = document.getElementById('savedListBox');
+            const list = getLocalSaves();
+            if (!list.length) {
+                box.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">هنوز تاکتیکی ذخیره نشده</p>`;
+                return;
+            }
+            box.innerHTML = list.map(it => `
+                <div class="flex items-center justify-between rounded-xl bg-oled border border-white/[0.08] px-3 py-2">
+                    <div onclick="loadTacticLocal(${it.id})" class="flex-1 min-w-0 cursor-pointer">
+                        <div class="text-xs font-bold text-white truncate">${it.title}</div>
+                        <div class="text-[10px] text-slate-400">${it.data.home.formation} • ${it.date}</div>
+                    </div>
+                    <button type="button" onclick="deleteTacticLocal(${it.id})" class="text-slate-500 hover:text-rose-400 text-xs px-1.5 cursor-pointer">🗑</button>
+                </div>
+            `).join('');
+        }
+
+        function exportJSON() {
+            saveCurrentToActiveFrame();
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `tactiq-pro-${Date.now()}.json`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast('فایل JSON دانلود شد');
+        }
+
+        function importJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (parsed && parsed.home && Array.isArray(parsed.home.players)) {
+                        applyFullState(parsed);
+                        closeExportModal();
+                        showToast('فایل JSON بارگذاری شد');
+                    } else showToast('فرمت فایل معتبر نیست');
+                } catch { showToast('خطا در خواندن فایل'); }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function applyFullState(newSt) {
+            stopAnimation();
+            state = deepCopy(newSt);
+            if (!state.tokenScale) state.tokenScale = 1.25;
+            document.getElementById('tokenScaleSlider').value = state.tokenScale;
+            document.getElementById('tokenScaleVal').textContent = state.tokenScale.toFixed(2) + 'x';
+            document.getElementById('chkShowAway').checked = !!state.showAway;
+            document.getElementById('awayControls').classList.toggle('hidden', !state.showAway);
+            document.getElementById('chkHalfSpaces').checked = !!state.analysis.halfSpaces;
+            document.getElementById('chkZones18').checked = !!state.analysis.zones18;
+            document.getElementById('chkOffside').checked = !!state.analysis.offsideLine;
+            document.getElementById('chkVision').checked = !!state.analysis.visionCones;
+            document.getElementById('chkSpotlight').checked = !!state.analysis.spotlightMode;
+            document.getElementById('chkPassLinks').checked = !!state.analysis.autoPassLinks;
+            document.getElementById('chkShowNames').checked = !!state.display.showNames;
+            document.getElementById('chkShowOvr').checked = !!state.display.showOVR;
+            document.getElementById('chkShowBall').checked = !!state.display.showBall;
+
+            setPitchTheme(state.pitchTheme);
+            setOffsideMode(state.analysis.offsideMode);
+            updateHudAndSetupUI();
+            updateStatsStrip();
+            syncKitUI();
+            renderBench();
+            renderKeyframesUI();
+            pushHistory();
+            renderCanvas();
+        }
+
+        /* ============================================================================
+           ۱۴. راه‌اندازی اولیه
+           ============================================================================ */
+        const stageEl = document.getElementById('canvasStage');
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => resizeCanvas()).observe(stageEl);
+        } else {
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => renderCanvas());
+            document.fonts.addEventListener?.('loadingdone', () => renderCanvas());
+        }
+
+        setDrawTool('move');
+        setDrawColor('#FACC15');
+        setDrawWidth(4);
+        setAnimSpeed(1);
+        setOffsideMode('auto');
+        setPitchTheme('emerald');
+        syncDockActiveUI();
+
+        applyPresetTeam('persepolis', 'home', false);
+        applyPresetTeam('esteghlal', 'away', false);
+        pushHistory();
+        resizeCanvas();
+    </script>
+</body>
+</html>
